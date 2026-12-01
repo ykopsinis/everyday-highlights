@@ -252,6 +252,13 @@ main { flex: 1; min-height: 0; display: flex; }
 .slider { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; }
 .slider input { flex: 1; min-width: 0; accent-color: var(--ink); height: 32px; }
 .note { font-size: 15px; font-weight: 700; opacity: .85; }
+.safebox { background: rgba(255,255,255,.85); border: 2px solid var(--line); border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 14px; max-width: 640px; }
+.safebox p { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.45; }
+.safebox .last { font-size: 15px; opacity: .8; }
+.safebtns { display: flex; flex-wrap: wrap; gap: 12px; }
+.dot { position: relative; }
+.dot::after { content: ""; position: absolute; top: 6px; right: 6px; width: 12px; height: 12px; border-radius: 50%; background: #ff9f1c; box-shadow: 0 0 0 2px #fff; }
+.tab.dot::after { top: 4px; right: 4px; }
 
 /* modal + toast */
 .modal { position: fixed; inset: 0; z-index: 50; background: rgba(60, 20, 45, .35); display: grid; place-items: center; padding: 20px; }
@@ -357,6 +364,7 @@ main { flex: 1; min-height: 0; display: flex; }
         <div class="tabs" role="tablist">
           <button id="tabBg" class="tab" role="tab" aria-selected="true"></button>
           <button id="tabColor" class="tab" role="tab" aria-selected="false"></button>
+          <button id="tabSafe" class="tab" role="tab" aria-selected="false"></button>
         </div>
       </div>
       <div id="bgPane" class="scroll ink">
@@ -365,6 +373,22 @@ main { flex: 1; min-height: 0; display: flex; }
         <div class="tiles" id="drawnTiles"></div>
         <h2 id="photosH"></h2>
         <div class="tiles" id="photoTiles"></div>
+      </div>
+      <div id="safePane" class="scroll ink" hidden>
+        <div class="safebox">
+          <p id="safeIntro"></p>
+          <p id="safeLast" class="last"></p>
+          <div class="safebtns">
+            <button id="shareBtn" class="btn btn-main" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="shareLbl"></span></button>
+            <button id="downloadBtn" class="btn btn-main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="downloadLbl"></span></button>
+          </div>
+        </div>
+        <div class="safebox">
+          <p id="restoreIntro"></p>
+          <div class="safebtns">
+            <button id="restoreBtn" class="btn btn-soft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="restoreLbl"></span></button>
+          </div>
+        </div>
       </div>
       <div id="colorPane" class="scroll ink" hidden>
         <div class="preview" id="preview"></div>
@@ -395,6 +419,16 @@ main { flex: 1; min-height: 0; display: flex; }
 </div>
 <div id="toast" class="toast" hidden></div>
 <input id="photoInput" type="file" accept="image/*" hidden>
+<input id="restoreInput" type="file" accept=".json,application/json" hidden>
+<div id="confirm" class="modal" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="cfTitle">
+    <h2 id="cfTitle"></h2>
+    <div class="row">
+      <button id="cfYes" class="btn btn-main" style="justify-content:center"></button>
+      <button id="cfNo" class="btn-plain"></button>
+    </div>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -415,35 +449,40 @@ main { flex: 1; min-height: 0; display: flex; }
       ask: "Θέλεις να αποθηκεύσεις;", yes: "Ναι, αποθήκευση", no: "Όχι, χωρίς αποθήκευση", cancel: "Συνέχισε να γράφεις",
       saved: "Αποθηκεύτηκε!", photoErr: "Δεν μπόρεσα να ανοίξω αυτή τη φωτογραφία. Δοκίμασε άλλη.", saveErr: "Δεν αποθηκεύτηκε! Ο χώρος στο τάμπλετ ίσως είναι γεμάτος.",
       local: "Τα καθήκοντα αποθηκεύονται μόνο σε αυτή τη συσκευή.", today: "Σήμερα", remove: "Σβήσε", previewDay: "Μέρα", back: "Πίσω",
-      prev: "Προηγούμενος μήνας", next: "Επόμενος μήνας", bgs: "Φόντα", lang: "Γλώσσα" },
+      prev: "Προηγούμενος μήνας", next: "Επόμενος μήνας", bgs: "Φόντα", lang: "Γλώσσα",
+      tabSafe: "Αντίγραφο", safeIntro: "Κράτα ένα αντίγραφο με όλα σου τα καθήκοντα, για να μη χαθούν ποτέ. Καλό είναι να το κάνεις κάθε εβδομάδα.", share: "Στείλε αντίγραφο", download: "Αποθήκευσε αντίγραφο στο τάμπλετ", lastNever: "Δεν έχεις κρατήσει ακόμα αντίγραφο.", lastOn: "Τελευταίο αντίγραφο: ", restoreIntro: "Αν χάθηκαν τα καθήκοντά σου, διάλεξε ένα αντίγραφο για να γυρίσουν πίσω.", restore: "Φέρε πίσω από αντίγραφο", restoreQ: "Να γυρίσουν τα καθήκοντα από αυτό το αντίγραφο; Ό,τι υπάρχει τώρα θα αντικατασταθεί.", restoreYes: "Ναι, φέρ' τα πίσω", restoreNo: "Όχι", restored: "Τα καθήκοντα γύρισαν πίσω!", badFile: "Αυτό το αρχείο δεν είναι αντίγραφο του Everyday Highlights.", backedUp: "Το αντίγραφο έγινε!", remind: "Καιρός για αντίγραφο ασφαλείας! Πάτα τον πίνακα πάνω δεξιά και μετά «Αντίγραφο»." },
     en: { add: "New task", save: "Save", ph: "e.g. Tennis", time: "time", tabBg: "Backgrounds", tabColor: "Letter colour",
       own: "Use your own photo", mine: "My photo", drawn: "Drawings", photos: "Photos", ready: "Ready colours", wheel: "All the colours",
       darker: "darker", lighter: "lighter", red: "There is no red, because red is for the days that have tasks.",
       ask: "Do you want to save?", yes: "Yes, save", no: "No, don't save", cancel: "Keep writing",
       saved: "Saved!", photoErr: "I couldn't open that photo. Try another one.", saveErr: "Not saved! The tablet may be out of space.",
       local: "Tasks are saved only on this device.", today: "Today", remove: "Delete", previewDay: "Day", back: "Back",
-      prev: "Previous month", next: "Next month", bgs: "Backgrounds", lang: "Language" },
+      prev: "Previous month", next: "Next month", bgs: "Backgrounds", lang: "Language",
+      tabSafe: "Backup", safeIntro: "Keep a copy of all your tasks so they are never lost. It's good to do it every week.", share: "Send a backup", download: "Save a backup on the tablet", lastNever: "You haven't made a backup yet.", lastOn: "Last backup: ", restoreIntro: "If your tasks were lost, choose a backup to bring them back.", restore: "Bring back from a backup", restoreQ: "Bring back the tasks from this backup? What is here now will be replaced.", restoreYes: "Yes, bring them back", restoreNo: "No", restored: "Your tasks are back!", badFile: "This file is not an Everyday Highlights backup.", backedUp: "Backup done!", remind: "Time for a backup! Tap the picture at the top right, then “Backup”." },
     fr: { add: "Nouvelle tâche", save: "Enregistrer", ph: "ex. Tennis", time: "heure", tabBg: "Fonds", tabColor: "Couleur des lettres",
       own: "Mets ta propre photo", mine: "Ma photo", drawn: "Dessins", photos: "Photos", ready: "Couleurs prêtes", wheel: "Toutes les couleurs",
       darker: "plus foncé", lighter: "plus clair", red: "Il n'y a pas de rouge, car le rouge est pour les jours qui ont des tâches.",
       ask: "Tu veux enregistrer ?", yes: "Oui, enregistrer", no: "Non, ne pas enregistrer", cancel: "Continuer à écrire",
       saved: "Enregistré !", photoErr: "Je n'ai pas pu ouvrir cette photo. Essaie une autre.", saveErr: "Pas enregistré ! La tablette est peut-être pleine.",
       local: "Les tâches sont enregistrées seulement sur cet appareil.", today: "Aujourd'hui", remove: "Supprimer", previewDay: "Jour", back: "Retour",
-      prev: "Mois précédent", next: "Mois suivant", bgs: "Fonds", lang: "Langue" },
+      prev: "Mois précédent", next: "Mois suivant", bgs: "Fonds", lang: "Langue",
+      tabSafe: "Sauvegarde", safeIntro: "Garde une copie de toutes tes tâches pour ne jamais les perdre. C'est bien de le faire chaque semaine.", share: "Envoyer une copie", download: "Enregistrer une copie sur la tablette", lastNever: "Tu n'as pas encore fait de copie.", lastOn: "Dernière copie : ", restoreIntro: "Si tes tâches ont disparu, choisis une copie pour les récupérer.", restore: "Récupérer une copie", restoreQ: "Récupérer les tâches de cette copie ? Ce qui est là maintenant sera remplacé.", restoreYes: "Oui, récupérer", restoreNo: "Non", restored: "Tes tâches sont revenues !", badFile: "Ce fichier n'est pas une copie d'Everyday Highlights.", backedUp: "Copie faite !", remind: "C'est l'heure d'une sauvegarde ! Touche le tableau en haut à droite, puis « Sauvegarde »." },
     de: { add: "Neue Aufgabe", save: "Speichern", ph: "z. B. Tennis", time: "Uhrzeit", tabBg: "Hintergründe", tabColor: "Schriftfarbe",
       own: "Eigenes Foto nehmen", mine: "Mein Foto", drawn: "Gemalt", photos: "Fotos", ready: "Fertige Farben", wheel: "Alle Farben",
       darker: "dunkler", lighter: "heller", red: "Rot gibt es nicht, weil Rot für die Tage mit Aufgaben ist.",
       ask: "Möchtest du speichern?", yes: "Ja, speichern", no: "Nein, nicht speichern", cancel: "Weiterschreiben",
       saved: "Gespeichert!", photoErr: "Dieses Foto konnte ich nicht öffnen. Versuch ein anderes.", saveErr: "Nicht gespeichert! Das Tablet ist vielleicht voll.",
       local: "Aufgaben werden nur auf diesem Gerät gespeichert.", today: "Heute", remove: "Löschen", previewDay: "Tag", back: "Zurück",
-      prev: "Vorheriger Monat", next: "Nächster Monat", bgs: "Hintergründe", lang: "Sprache" },
+      prev: "Vorheriger Monat", next: "Nächster Monat", bgs: "Hintergründe", lang: "Sprache",
+      tabSafe: "Sicherung", safeIntro: "Bewahre eine Kopie aller Aufgaben auf, damit sie nie verloren gehen. Am besten jede Woche.", share: "Kopie senden", download: "Kopie auf dem Tablet speichern", lastNever: "Du hast noch keine Kopie gemacht.", lastOn: "Letzte Kopie: ", restoreIntro: "Wenn deine Aufgaben weg sind, wähle eine Kopie, um sie zurückzuholen.", restore: "Aus einer Kopie zurückholen", restoreQ: "Aufgaben aus dieser Kopie zurückholen? Was jetzt da ist, wird ersetzt.", restoreYes: "Ja, zurückholen", restoreNo: "Nein", restored: "Deine Aufgaben sind zurück!", badFile: "Diese Datei ist keine Everyday-Highlights-Kopie.", backedUp: "Kopie gemacht!", remind: "Zeit für eine Sicherung! Tippe oben rechts auf das Bild und dann auf „Sicherung“." },
     es: { add: "Nueva tarea", save: "Guardar", ph: "p. ej. Tenis", time: "hora", tabBg: "Fondos", tabColor: "Color de letras",
       own: "Pon tu propia foto", mine: "Mi foto", drawn: "Dibujos", photos: "Fotos", ready: "Colores listos", wheel: "Todos los colores",
       darker: "más oscuro", lighter: "más claro", red: "No hay rojo, porque el rojo es para los días que tienen tareas.",
       ask: "¿Quieres guardar?", yes: "Sí, guardar", no: "No, sin guardar", cancel: "Seguir escribiendo",
       saved: "¡Guardado!", photoErr: "No pude abrir esa foto. Prueba con otra.", saveErr: "¡No se guardó! Puede que la tableta esté llena.",
       local: "Las tareas se guardan solo en este dispositivo.", today: "Hoy", remove: "Borrar", previewDay: "Día", back: "Atrás",
-      prev: "Mes anterior", next: "Mes siguiente", bgs: "Fondos", lang: "Idioma" },
+      prev: "Mes anterior", next: "Mes siguiente", bgs: "Fondos", lang: "Idioma",
+      tabSafe: "Copia", safeIntro: "Guarda una copia de todas tus tareas para que nunca se pierdan. Es bueno hacerlo cada semana.", share: "Enviar una copia", download: "Guardar una copia en la tableta", lastNever: "Todavía no has hecho ninguna copia.", lastOn: "Última copia: ", restoreIntro: "Si se perdieron tus tareas, elige una copia para recuperarlas.", restore: "Recuperar de una copia", restoreQ: "¿Recuperar las tareas de esta copia? Lo que hay ahora se reemplazará.", restoreYes: "Sí, recuperar", restoreNo: "No", restored: "¡Tus tareas han vuelto!", badFile: "Este archivo no es una copia de Everyday Highlights.", backedUp: "¡Copia hecha!", remind: "¡Hora de hacer una copia! Toca el cuadro arriba a la derecha y luego «Copia»." },
   };
 
   /* ================= flags (inline SVG so they show on every device) ================= */
@@ -725,6 +764,7 @@ main { flex: 1; min-height: 0; display: flex; }
     if (clean.length) state.days[date] = clean; else delete state.days[date];
     persistDay(date);
     state.draftDate = null; state.draft = null;
+    markBackupDue();
     showToast(t("saved"));
   }
   function discardDraft() { state.draftDate = null; state.draft = null; }
@@ -815,9 +855,12 @@ main { flex: 1; min-height: 0; display: flex; }
     return b;
   }
   function renderLook() {
-    $("tabBg").textContent = t("tabBg"); $("tabColor").textContent = t("tabColor");
-    $("tabBg").setAttribute("aria-selected", String(state.tab === "bg")); $("tabColor").setAttribute("aria-selected", String(state.tab === "color"));
-    $("bgPane").hidden = state.tab !== "bg"; $("colorPane").hidden = state.tab !== "color";
+    $("tabBg").textContent = t("tabBg"); $("tabColor").textContent = t("tabColor"); $("tabSafe").textContent = t("tabSafe");
+    ["bg", "color", "safe"].forEach((k) => {
+      $("tab" + k.charAt(0).toUpperCase() + k.slice(1)).setAttribute("aria-selected", String(state.tab === k));
+      $(k + "Pane").hidden = state.tab !== k;
+    });
+    markBackupDue();
     $("lookBack").setAttribute("aria-label", t("back"));
     if (state.tab === "bg") {
       $("drawnH").textContent = t("drawn"); $("photosH").textContent = t("photos");
@@ -832,12 +875,81 @@ main { flex: 1; min-height: 0; display: flex; }
       DRAWN.forEach((d) => dt.appendChild(tile(d.id, d.css, d.id.slice(2))));
       const pt = $("photoTiles"); pt.textContent = "";
       PHOTOS.forEach((p) => pt.appendChild(tile("p-" + p, `url("bg/t-${p}.jpg") center / cover`, p)));
-    } else {
+    } else if (state.tab === "color") {
       renderColorPane();
+    } else {
+      renderSafePane();
     }
   }
   $("tabBg").addEventListener("click", () => { state.tab = "bg"; renderLook(); });
   $("tabColor").addEventListener("click", () => { state.tab = "color"; renderLook(); });
+  $("tabSafe").addEventListener("click", () => { state.tab = "safe"; renderLook(); });
+
+  /* ================= backup ================= */
+  const hasTasks = () => Object.keys(state.days).some((k) => state.days[k] && state.days[k].length);
+  const backupDue = () => { const last = LS.get("lastBackup", null); return hasTasks() && (!last || Date.now() - Date.parse(last) > 7 * 864e5); };
+  function markBackupDue() {
+    const due = backupDue();
+    $("lookBtn").classList.toggle("dot", due);
+    $("tabSafe").classList.toggle("dot", due);
+  }
+  function backupFile() {
+    const data = { app: "everyday-highlights", version: 1, exportedAt: new Date().toISOString(), days: state.days, settings: state.settings, photo: state.photo };
+    return new File([JSON.stringify(data)], `everyday-highlights-${todayKey()}.json`, { type: "application/json" });
+  }
+  function backupDone() { LS.set("lastBackup", new Date().toISOString()); showToast(t("backedUp")); renderSafePane(); markBackupDue(); }
+  function canShareFile() {
+    try { return !!(navigator.canShare && navigator.share && navigator.canShare({ files: [backupFile()] })); } catch (e) { return false; }
+  }
+  function renderSafePane() {
+    $("safeIntro").textContent = t("safeIntro");
+    $("shareLbl").textContent = t("share"); $("downloadLbl").textContent = t("download");
+    $("restoreIntro").textContent = t("restoreIntro"); $("restoreLbl").textContent = t("restore");
+    const last = LS.get("lastBackup", null);
+    $("safeLast").textContent = last ? t("lastOn") + new Intl.DateTimeFormat(loc(), { day: "numeric", month: "long", year: "numeric" }).format(new Date(last)) : t("lastNever");
+    $("shareBtn").hidden = !canShareFile();
+  }
+  $("shareBtn").addEventListener("click", async () => {
+    try { await navigator.share({ files: [backupFile()], title: "Everyday Highlights" }); backupDone(); }
+    catch (e) { if (e && e.name !== "AbortError") $("downloadBtn").click(); }
+  });
+  $("downloadBtn").addEventListener("click", () => {
+    const f = backupFile(), url = URL.createObjectURL(f);
+    const a = document.createElement("a"); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    backupDone();
+  });
+  $("restoreBtn").addEventListener("click", () => $("restoreInput").click());
+  $("restoreInput").addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0]; e.target.value = "";
+    if (!file) return;
+    let data = null;
+    try { data = JSON.parse(await file.text()); } catch (err) { data = null; }
+    if (!data || data.app !== "everyday-highlights" || typeof data.days !== "object" || !data.days) { showToast(t("badFile")); return; }
+    $("cfTitle").textContent = t("restoreQ"); $("cfYes").textContent = t("restoreYes"); $("cfNo").textContent = t("restoreNo");
+    $("confirm").hidden = false; $("cfYes").focus();
+    $("cfYes").onclick = () => {
+      $("confirm").hidden = true;
+      const days = {};
+      Object.keys(data.days).forEach((k) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !Array.isArray(data.days[k])) return;
+        const list = data.days[k].filter((x) => x && typeof x.text === "string" && x.text.trim())
+          .map((x) => ({ id: typeof x.id === "string" ? x.id : uid(), text: x.text.slice(0, 120), time: /^\d{2}:\d{2}$/.test(x.time || "") ? x.time : "", done: !!x.done }));
+        if (list.length) days[k] = list;
+      });
+      state.days = days; persistDay();
+      if (data.settings && typeof data.settings === "object") {
+        const st = data.settings;
+        state.settings = { bg: typeof st.bg === "string" ? st.bg : DEFAULT_BG, ink: safeInk(st.ink), lang: LANGS[st.lang] ? st.lang : "el" };
+      }
+      state.photo = typeof data.photo === "string" && data.photo.startsWith("data:image/") ? data.photo : null;
+      if (state.settings.bg === "own" && !state.photo) state.settings.bg = DEFAULT_BG;
+      persistPhoto(); persistSettings();
+      applyLook(); renderAll(); markBackupDue();
+      showToast(t("restored"));
+    };
+  });
+  $("cfNo").addEventListener("click", () => { $("confirm").hidden = true; });
 
   // own photo: shrink it so it fits in storage
   $("photoInput").addEventListener("change", async (e) => {
@@ -939,6 +1051,7 @@ main { flex: 1; min-height: 0; display: flex; }
   $("lookBack").addEventListener("click", goHome);
   window.addEventListener("hashchange", route);
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("confirm").hidden) { $("confirm").hidden = true; return; }
     if (e.key === "Escape") { if (!$("dialog").hidden) $("dlgCancel").click(); else closeLangMenu(); }
     if (state.view === "cal" && $("dialog").hidden && document.activeElement.tagName !== "INPUT") {
       if (e.key === "ArrowLeft" && e.altKey) shiftMonth(-1);
@@ -963,6 +1076,12 @@ main { flex: 1; min-height: 0; display: flex; }
   applyLook();
   renderLangBtn();
   route();
+  markBackupDue();
+  // once a day, remind her if the last backup is more than a week old
+  if (backupDue() && LS.get("remindedOn", "") !== todayKey()) {
+    LS.set("remindedOn", todayKey());
+    setTimeout(() => { showToast(t("remind")); clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").hidden = true; }, 7000); }, 900);
+  }
   // Ask the browser not to clear our data when space is low, and make the app work offline.
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { /* ignore */ }
   if ("serviceWorker" in navigator) {
