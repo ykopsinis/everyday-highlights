@@ -1,6 +1,6 @@
 # Everyday Highlights — rules for changing this app
 
-A real child uses this app every day. Her tasks live only in her tablet's browser storage, so **an update must never lose, rename or reinterpret saved data**.
+People rely on this app every day, and their tasks live only in their device's browser storage. **An update must never lose, rename or reinterpret saved data.**
 
 ## Data rules (never break)
 
@@ -9,6 +9,7 @@ A real child uses this app every day. Her tasks live only in her tablet's browse
 - **Never call `localStorage.clear()`**, and never clear or delete the IndexedDB database `everyday-highlights-safe` (the device copy). Other sites on `ykopsinis.github.io` share this storage.
 - **Changing a stored format:** raise `DATA_VERSION` and add a step to `MIGRATIONS` in `index.html`. The old values are copied to `eh_premigrate_v<n>_*` automatically before migrating.
 - **Keep old backups readable.** `cleanDays` / `cleanSettings` / `cleanPhoto` and the backup reader must accept every earlier format (fixtures in `tests/fixtures/`). When the format changes, add a new fixture; never edit or delete the old ones.
+- **Newer data wins.** If `eh_version` in storage is higher than `DATA_VERSION`, the code must not write (an old window left open after an update). Never write a lower version over a higher one.
 - **Days are saved one at a time** (`persistDay` re-reads storage and changes only that day). Keep it that way, so two open windows can't erase each other.
 
 ## Before every push

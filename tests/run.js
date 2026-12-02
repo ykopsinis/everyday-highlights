@@ -168,6 +168,48 @@ function serve() {
     await ctx.close();
   }
 
+  // 9. Data upgraded by a NEWER app version: this (older) code must not write over it.
+  {
+    const { ctx, page } = await fresh();
+    await page.evaluate((v1) => { localStorage.clear(); for (const k in v1) localStorage.setItem(k, v1[k]); localStorage.setItem("eh_version", "2"); }, V1);
+    await page.reload(); await page.waitForTimeout(1500);
+    await gotoMonth(page, 2026, 12);
+    await addTask(page, 20, "Δεν πρέπει να γραφτεί");
+    await page.waitForTimeout(800);
+    const after = await ls(page);
+    check("newer data: tasks not overwritten", after.eh_days === V1.eh_days);
+    check("newer data: version not lowered", after.eh_version === "2");
+    check("newer data: asks to reopen the app", await page.isVisible("#toast"));
+    await ctx.close();
+  }
+
+  // 10. Unreadable tasks value: recovered from the device copy, original kept in a rescue key.
+  {
+    const { ctx, page } = await fresh();
+    await page.evaluate(() => localStorage.clear()); await page.reload(); await waitMirror(page);
+    await addTask(page, 14, "Θέατρο"); await waitMirror(page);
+    await page.evaluate(() => localStorage.setItem("eh_days", "{broken"));
+    await page.reload(); await waitMirror(page);
+    const after = await ls(page);
+    let ok = false; try { ok = Object.values(JSON.parse(after.eh_days)).flat().some((x) => x.text === "Θέατρο"); } catch (e) { ok = false; }
+    check("unreadable data: tasks recovered from device copy", ok);
+    check("unreadable data: original kept in rescue key", after.eh_rescue_days === "{broken");
+    await ctx.close();
+  }
+
+  // 11. Something removes the keys while the app is open: the open window puts them back.
+  {
+    const { ctx, page } = await fresh();
+    await page.evaluate(() => localStorage.clear()); await page.reload();
+    await addTask(page, 15, "Βιβλίο");
+    const page2 = await ctx.newPage(); await page2.goto(URL); await page2.waitForTimeout(300);
+    await page2.evaluate(() => localStorage.removeItem("eh_days"));
+    await page.waitForTimeout(300);
+    const after = await ls(page);
+    check("removed while open: open window restores the tasks", (after.eh_days || "").includes("Βιβλίο"));
+    await ctx.close();
+  }
+
   check("no page errors", errors.length === 0, errors.join(" | "));
   await browser.close(); srv.close();
   console.log(failures ? `\n${failures} check(s) failed — do not push.` : "\nAll checks passed.");
