@@ -1,5 +1,5 @@
 // Keeps Everyday Highlights working without internet.
-const CACHE = "eh-v2";
+const CACHE = "eh-v3";
 const PRECACHE = [
   "./",
   "index.html",

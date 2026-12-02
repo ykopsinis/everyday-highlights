@@ -256,6 +256,9 @@ main { flex: 1; min-height: 0; display: flex; }
 .safebox p { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.45; }
 .safebox .last { font-size: 15px; opacity: .8; }
 .safebtns { display: flex; flex-wrap: wrap; gap: 12px; }
+.autolist { display: flex; flex-direction: column; gap: 8px; }
+.autorow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 12px; border-radius: 14px; background: rgba(0,0,0,.035); font-weight: 700; }
+.autorow .btn { padding: 8px 16px; min-height: 40px; font-size: 15px; }
 .dot { position: relative; }
 .dot::after { content: ""; position: absolute; top: 6px; right: 6px; width: 12px; height: 12px; border-radius: 50%; background: #ff9f1c; box-shadow: 0 0 0 2px #fff; }
 .tab.dot::after { top: 4px; right: 4px; }
@@ -384,6 +387,11 @@ main { flex: 1; min-height: 0; display: flex; }
           </div>
         </div>
         <div class="safebox">
+          <p id="autoIntro"></p>
+          <p id="persistLine" class="last"></p>
+          <div id="autoList" class="autolist"></div>
+        </div>
+        <div class="safebox">
           <p id="restoreIntro"></p>
           <div class="safebtns">
             <button id="restoreBtn" class="btn btn-soft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="restoreLbl"></span></button>
@@ -450,6 +458,8 @@ main { flex: 1; min-height: 0; display: flex; }
       saved: "Αποθηκεύτηκε!", photoErr: "Δεν μπόρεσα να ανοίξω αυτή τη φωτογραφία. Δοκίμασε άλλη.", saveErr: "Δεν αποθηκεύτηκε! Ο χώρος στο τάμπλετ ίσως είναι γεμάτος.",
       local: "Τα καθήκοντα αποθηκεύονται μόνο σε αυτή τη συσκευή.", today: "Σήμερα", remove: "Σβήσε", previewDay: "Μέρα", back: "Πίσω",
       prev: "Προηγούμενος μήνας", next: "Επόμενος μήνας", bgs: "Φόντα", lang: "Γλώσσα",
+      beforeWord: "πριν την επαναφορά",
+      recovered: "Τα καθήκοντά σου είχαν σβηστεί από το τάμπλετ και γύρισαν πίσω από το αυτόματο αντίγραφο!", autoIntro: "Αυτόματα αντίγραφα: η εφαρμογή κρατάει μόνη της ένα αντίγραφο κάθε μέρα μέσα στο τάμπλετ.", autoNone: "Δεν υπάρχει ακόμα αυτόματο αντίγραφο. Θα φτιαχτεί από αύριο.", autoRestore: "Φέρε πίσω", tasksWord: "καθήκοντα", persistYes: "✓ Ο Chrome φυλάει τα δεδομένα της εφαρμογής και δεν θα τα σβήσει μόνος του.", persistNo: "Ο Chrome μπορεί να σβήσει τα δεδομένα αν γεμίσει ο χώρος. Βάλε την εφαρμογή στην αρχική οθόνη και κράτα αντίγραφα.",
       tabSafe: "Αντίγραφο", safeIntro: "Κράτα ένα αντίγραφο με όλα σου τα καθήκοντα, για να μη χαθούν ποτέ. Καλό είναι να το κάνεις κάθε εβδομάδα.", share: "Στείλε αντίγραφο", download: "Αποθήκευσε αντίγραφο στο τάμπλετ", lastNever: "Δεν έχεις κρατήσει ακόμα αντίγραφο.", lastOn: "Τελευταίο αντίγραφο: ", restoreIntro: "Αν χάθηκαν τα καθήκοντά σου, διάλεξε ένα αντίγραφο για να γυρίσουν πίσω.", restore: "Φέρε πίσω από αντίγραφο", restoreQ: "Να γυρίσουν τα καθήκοντα από αυτό το αντίγραφο; Ό,τι υπάρχει τώρα θα αντικατασταθεί.", restoreYes: "Ναι, φέρ' τα πίσω", restoreNo: "Όχι", restored: "Τα καθήκοντα γύρισαν πίσω!", badFile: "Αυτό το αρχείο δεν είναι αντίγραφο του Everyday Highlights.", backedUp: "Το αντίγραφο έγινε!", remind: "Καιρός για αντίγραφο ασφαλείας! Πάτα τον πίνακα πάνω δεξιά και μετά «Αντίγραφο»." },
     en: { add: "New task", save: "Save", ph: "e.g. Tennis", time: "time", tabBg: "Backgrounds", tabColor: "Letter colour",
       own: "Use your own photo", mine: "My photo", drawn: "Drawings", photos: "Photos", ready: "Ready colours", wheel: "All the colours",
@@ -458,6 +468,8 @@ main { flex: 1; min-height: 0; display: flex; }
       saved: "Saved!", photoErr: "I couldn't open that photo. Try another one.", saveErr: "Not saved! The tablet may be out of space.",
       local: "Tasks are saved only on this device.", today: "Today", remove: "Delete", previewDay: "Day", back: "Back",
       prev: "Previous month", next: "Next month", bgs: "Backgrounds", lang: "Language",
+      beforeWord: "before a restore",
+      recovered: "Your tasks had been erased from the tablet and came back from the automatic copy!", autoIntro: "Automatic copies: the app keeps a copy every day on this tablet by itself.", autoNone: "No automatic copy yet. The first one is made tomorrow.", autoRestore: "Bring back", tasksWord: "tasks", persistYes: "✓ Chrome protects the app's data and won't erase it by itself.", persistNo: "Chrome may erase the data if the tablet runs out of space. Add the app to the home screen and keep backups.",
       tabSafe: "Backup", safeIntro: "Keep a copy of all your tasks so they are never lost. It's good to do it every week.", share: "Send a backup", download: "Save a backup on the tablet", lastNever: "You haven't made a backup yet.", lastOn: "Last backup: ", restoreIntro: "If your tasks were lost, choose a backup to bring them back.", restore: "Bring back from a backup", restoreQ: "Bring back the tasks from this backup? What is here now will be replaced.", restoreYes: "Yes, bring them back", restoreNo: "No", restored: "Your tasks are back!", badFile: "This file is not an Everyday Highlights backup.", backedUp: "Backup done!", remind: "Time for a backup! Tap the picture at the top right, then “Backup”." },
     fr: { add: "Nouvelle tâche", save: "Enregistrer", ph: "ex. Tennis", time: "heure", tabBg: "Fonds", tabColor: "Couleur des lettres",
       own: "Mets ta propre photo", mine: "Ma photo", drawn: "Dessins", photos: "Photos", ready: "Couleurs prêtes", wheel: "Toutes les couleurs",
@@ -466,6 +478,8 @@ main { flex: 1; min-height: 0; display: flex; }
       saved: "Enregistré !", photoErr: "Je n'ai pas pu ouvrir cette photo. Essaie une autre.", saveErr: "Pas enregistré ! La tablette est peut-être pleine.",
       local: "Les tâches sont enregistrées seulement sur cet appareil.", today: "Aujourd'hui", remove: "Supprimer", previewDay: "Jour", back: "Retour",
       prev: "Mois précédent", next: "Mois suivant", bgs: "Fonds", lang: "Langue",
+      beforeWord: "avant une récupération",
+      recovered: "Tes tâches avaient été effacées de la tablette et sont revenues grâce à la copie automatique !", autoIntro: "Copies automatiques : l'appli garde toute seule une copie chaque jour sur cette tablette.", autoNone: "Pas encore de copie automatique. La première sera faite demain.", autoRestore: "Récupérer", tasksWord: "tâches", persistYes: "✓ Chrome protège les données de l'appli et ne les effacera pas tout seul.", persistNo: "Chrome peut effacer les données si la tablette manque de place. Ajoute l'appli à l'écran d'accueil et garde des copies.",
       tabSafe: "Sauvegarde", safeIntro: "Garde une copie de toutes tes tâches pour ne jamais les perdre. C'est bien de le faire chaque semaine.", share: "Envoyer une copie", download: "Enregistrer une copie sur la tablette", lastNever: "Tu n'as pas encore fait de copie.", lastOn: "Dernière copie : ", restoreIntro: "Si tes tâches ont disparu, choisis une copie pour les récupérer.", restore: "Récupérer une copie", restoreQ: "Récupérer les tâches de cette copie ? Ce qui est là maintenant sera remplacé.", restoreYes: "Oui, récupérer", restoreNo: "Non", restored: "Tes tâches sont revenues !", badFile: "Ce fichier n'est pas une copie d'Everyday Highlights.", backedUp: "Copie faite !", remind: "C'est l'heure d'une sauvegarde ! Touche le tableau en haut à droite, puis « Sauvegarde »." },
     de: { add: "Neue Aufgabe", save: "Speichern", ph: "z. B. Tennis", time: "Uhrzeit", tabBg: "Hintergründe", tabColor: "Schriftfarbe",
       own: "Eigenes Foto nehmen", mine: "Mein Foto", drawn: "Gemalt", photos: "Fotos", ready: "Fertige Farben", wheel: "Alle Farben",
@@ -474,6 +488,8 @@ main { flex: 1; min-height: 0; display: flex; }
       saved: "Gespeichert!", photoErr: "Dieses Foto konnte ich nicht öffnen. Versuch ein anderes.", saveErr: "Nicht gespeichert! Das Tablet ist vielleicht voll.",
       local: "Aufgaben werden nur auf diesem Gerät gespeichert.", today: "Heute", remove: "Löschen", previewDay: "Tag", back: "Zurück",
       prev: "Vorheriger Monat", next: "Nächster Monat", bgs: "Hintergründe", lang: "Sprache",
+      beforeWord: "vor dem Zurückholen",
+      recovered: "Deine Aufgaben waren vom Tablet gelöscht und sind aus der automatischen Kopie zurück!", autoIntro: "Automatische Kopien: Die App speichert jeden Tag selbst eine Kopie auf diesem Tablet.", autoNone: "Noch keine automatische Kopie. Die erste entsteht morgen.", autoRestore: "Zurückholen", tasksWord: "Aufgaben", persistYes: "✓ Chrome schützt die Daten der App und löscht sie nicht von selbst.", persistNo: "Chrome kann die Daten löschen, wenn das Tablet voll ist. Leg die App auf den Startbildschirm und mach Kopien.",
       tabSafe: "Sicherung", safeIntro: "Bewahre eine Kopie aller Aufgaben auf, damit sie nie verloren gehen. Am besten jede Woche.", share: "Kopie senden", download: "Kopie auf dem Tablet speichern", lastNever: "Du hast noch keine Kopie gemacht.", lastOn: "Letzte Kopie: ", restoreIntro: "Wenn deine Aufgaben weg sind, wähle eine Kopie, um sie zurückzuholen.", restore: "Aus einer Kopie zurückholen", restoreQ: "Aufgaben aus dieser Kopie zurückholen? Was jetzt da ist, wird ersetzt.", restoreYes: "Ja, zurückholen", restoreNo: "Nein", restored: "Deine Aufgaben sind zurück!", badFile: "Diese Datei ist keine Everyday-Highlights-Kopie.", backedUp: "Kopie gemacht!", remind: "Zeit für eine Sicherung! Tippe oben rechts auf das Bild und dann auf „Sicherung“." },
     es: { add: "Nueva tarea", save: "Guardar", ph: "p. ej. Tenis", time: "hora", tabBg: "Fondos", tabColor: "Color de letras",
       own: "Pon tu propia foto", mine: "Mi foto", drawn: "Dibujos", photos: "Fotos", ready: "Colores listos", wheel: "Todos los colores",
@@ -482,6 +498,8 @@ main { flex: 1; min-height: 0; display: flex; }
       saved: "¡Guardado!", photoErr: "No pude abrir esa foto. Prueba con otra.", saveErr: "¡No se guardó! Puede que la tableta esté llena.",
       local: "Las tareas se guardan solo en este dispositivo.", today: "Hoy", remove: "Borrar", previewDay: "Día", back: "Atrás",
       prev: "Mes anterior", next: "Mes siguiente", bgs: "Fondos", lang: "Idioma",
+      beforeWord: "antes de recuperar",
+      recovered: "¡Tus tareas se habían borrado de la tableta y han vuelto desde la copia automática!", autoIntro: "Copias automáticas: la app guarda sola una copia cada día en esta tableta.", autoNone: "Todavía no hay copia automática. La primera se hará mañana.", autoRestore: "Recuperar", tasksWord: "tareas", persistYes: "✓ Chrome protege los datos de la app y no los borrará solo.", persistNo: "Chrome puede borrar los datos si la tableta se queda sin espacio. Añade la app a la pantalla de inicio y haz copias.",
       tabSafe: "Copia", safeIntro: "Guarda una copia de todas tus tareas para que nunca se pierdan. Es bueno hacerlo cada semana.", share: "Enviar una copia", download: "Guardar una copia en la tableta", lastNever: "Todavía no has hecho ninguna copia.", lastOn: "Última copia: ", restoreIntro: "Si se perdieron tus tareas, elige una copia para recuperarlas.", restore: "Recuperar de una copia", restoreQ: "¿Recuperar las tareas de esta copia? Lo que hay ahora se reemplazará.", restoreYes: "Sí, recuperar", restoreNo: "No", restored: "¡Tus tareas han vuelto!", badFile: "Este archivo no es una copia de Everyday Highlights.", backedUp: "¡Copia hecha!", remind: "¡Hora de hacer una copia! Toca el cuadro arriba a la derecha y luego «Copia»." },
   };
 
@@ -587,15 +605,67 @@ main { flex: 1; min-height: 0; display: flex; }
   }
 
   /* ================= state + local storage ================= */
+  // DATA RULES (see CLAUDE.md): never rename the eh_ keys, never call localStorage.clear(),
+  // keep every older format readable, and raise DATA_VERSION only together with a migration below.
+  const DATA_VERSION = 1;
   const LS = {
-    get(k, d) { try { const v = localStorage.getItem("eh_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    raw(k) { try { return localStorage.getItem("eh_" + k); } catch (e) { return null; } },
+    get(k, d) {
+      const v = LS.raw(k);
+      if (v == null) return d;
+      try { return JSON.parse(v); }
+      catch (e) {
+        // Unreadable value: park the original text under a rescue key before anything can overwrite it.
+        try { if (localStorage.getItem("eh_rescue_" + k) == null) localStorage.setItem("eh_rescue_" + k, v); } catch (e2) { /* ignore */ }
+        return d;
+      }
+    },
     set(k, v) { try { localStorage.setItem("eh_" + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   };
+  // No tasks key at all means a first run, or that something emptied the storage (checked against the device copy later).
+  const wasWiped = LS.raw("days") == null;
+
+  // Upgrades of the stored data. Each entry turns version n-1 into version n. Tablets from before versioning hold v1.
+  const MIGRATIONS = {
+    // 2: () => { ...read old keys with LS.get, write new ones with LS.set... },
+  };
+  (function migrate() {
+    const stored = Number(LS.get("version", 1)) || 1;
+    if (stored < DATA_VERSION) {
+      ["days", "settings", "photo"].forEach((k) => {          // untouched copy of the old data, kept for good
+        const v = LS.raw(k);
+        if (v != null) { try { localStorage.setItem(`eh_premigrate_v${stored}_${k}`, v); } catch (e) { /* ignore */ } }
+      });
+      for (let n = stored + 1; n <= DATA_VERSION; n++) { if (MIGRATIONS[n]) MIGRATIONS[n](); }
+    }
+    if (stored !== DATA_VERSION || LS.raw("version") == null) LS.set("version", DATA_VERSION);
+  })();
+
+  // Cleaners used for everything read from storage, backups and device copies.
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/, TIME_RE = /^\d{2}:\d{2}$/;
+  function cleanDays(obj) {
+    const days = {};
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return days;
+    Object.keys(obj).forEach((k) => {
+      if (!DATE_RE.test(k) || !Array.isArray(obj[k])) return;
+      const list = obj[k].filter((x) => x && typeof x.text === "string" && x.text.trim())
+        .map((x) => ({ id: typeof x.id === "string" ? x.id : Math.random().toString(36).slice(2, 10), text: x.text.slice(0, 120), time: TIME_RE.test(x.time || "") ? x.time : "", done: !!x.done }));
+      if (list.length) days[k] = list;
+    });
+    return days;
+  }
+  function cleanSettings(st) {
+    st = st && typeof st === "object" ? st : {};
+    return { bg: typeof st.bg === "string" ? st.bg : DEFAULT_BG, ink: typeof st.ink === "string" ? st.ink : DEFAULT_INK, lang: LANGS[st.lang] ? st.lang : "el" };
+  }
+  const cleanPhoto = (p) => (typeof p === "string" && p.startsWith("data:image/")) ? p : null;
+  const countTasks = (days) => Object.keys(days).reduce((n, k) => n + days[k].length, 0);
+
   const now = new Date();
   const state = {
-    days: LS.get("days", {}),                                   // { "2026-12-02": [ {id,text,time,done} ] }
-    settings: Object.assign({ bg: DEFAULT_BG, ink: DEFAULT_INK, lang: "el" }, LS.get("settings", {})),
-    photo: LS.get("photo", null),                               // own photo as data URL
+    days: cleanDays(LS.get("days", {})),                        // { "2026-12-02": [ {id,text,time,done} ] }
+    settings: cleanSettings(LS.get("settings", {})),
+    photo: cleanPhoto(LS.get("photo", null)),                   // own photo as data URL
     year: now.getFullYear(), month: now.getMonth(),
     view: "cal",
     draftDate: null, draft: null, savedSnapshot: "",
@@ -614,14 +684,104 @@ main { flex: 1; min-height: 0; display: flex; }
   const uid = () => Math.random().toString(36).slice(2, 10);
 
   /* ================= saving (only on this device) ================= */
-  function persistDay() { if (!LS.set("days", state.days)) showToast(t("saveErr")); }
-  function persistSettings() { LS.set("settings", state.settings); }
+  // Saves one day: re-reads what is stored and changes only that day, so a second open window cannot erase other days.
+  function persistDay(date) {
+    const stored = LS.raw("days") == null ? Object.assign({}, state.days) : cleanDays(LS.get("days", {}));
+    if (state.days[date] && state.days[date].length) stored[date] = state.days[date]; else delete stored[date];
+    state.days = stored;
+    if (!LS.set("days", stored)) showToast(t("saveErr"));
+    mirrorSave();
+  }
+  function persistAllDays() { if (!LS.set("days", state.days)) showToast(t("saveErr")); mirrorSave(); }
+  function persistSettings() { LS.set("settings", state.settings); mirrorSave(); }
   function persistPhoto() {
     if (!LS.set("photo", state.photo)) {          // too big: forget it so the app keeps working
       state.photo = null; LS.set("photo", null);
       if (state.settings.bg === "own") state.settings.bg = DEFAULT_BG;
       showToast(t("saveErr"));
     }
+    mirrorSave();
+  }
+  // Another window of the app (Chrome tab + installed app) saved something: take it over.
+  window.addEventListener("storage", (e) => {
+    if (e.key === "eh_days") state.days = cleanDays(LS.get("days", {}));
+    else if (e.key === "eh_settings") state.settings = cleanSettings(LS.get("settings", {}));
+    else if (e.key === "eh_photo") state.photo = cleanPhoto(LS.get("photo", null));
+    else return;
+    applyLook();
+    if (state.view === "cal") renderCalendar(); else if (state.view === "look") renderLook();
+    markBackupDue();
+  });
+
+  /* ================= device copy (IndexedDB) =================
+     A second copy of everything, separate from localStorage, plus one snapshot per day (last 10)
+     and one before every restore (last 5). Brings the tasks back if localStorage is emptied. */
+  const Mirror = (() => {
+    let dbp = null;
+    function open() {
+      if (!dbp) dbp = new Promise((res, rej) => {
+        if (!window.indexedDB) { rej(new Error("no IndexedDB")); return; }
+        const r = indexedDB.open("everyday-highlights-safe", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("kv");
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+      return dbp;
+    }
+    async function run(mode, fn) {
+      const db = await open();
+      return new Promise((res, rej) => {
+        const tx = db.transaction("kv", mode), req = fn(tx.objectStore("kv"));
+        tx.oncomplete = () => res(req ? req.result : undefined);
+        tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+      });
+    }
+    return {
+      get: (k) => run("readonly", (st) => st.get(k)),
+      put: (k, v) => run("readwrite", (st) => st.put(v, k)),
+      del: (k) => run("readwrite", (st) => st.delete(k)),
+      keys: () => run("readonly", (st) => st.getAllKeys()),
+    };
+  })();
+  const snapshot = () => ({ app: "everyday-highlights", version: DATA_VERSION, savedAt: new Date().toISOString(),
+    days: JSON.parse(JSON.stringify(state.days)), settings: Object.assign({}, state.settings), photo: state.photo });
+  let mirrorReady = false, mirrorTimer = null;
+  function mirrorSave() {
+    if (!mirrorReady) return;                       // never write before the startup check has read the old copy
+    clearTimeout(mirrorTimer);
+    mirrorTimer = setTimeout(async () => {
+      try {
+        const snap = snapshot(), dayKey = "snap-" + todayKey();
+        if (!(await Mirror.get(dayKey))) {           // first save today: keep how things looked before it
+          const prev = await Mirror.get("current");
+          if (prev) { await Mirror.put(dayKey, prev); await prune("snap-", 10); }
+        }
+        await Mirror.put("current", snap);
+      } catch (e) { console.warn("device copy not saved", e); }
+    }, 300);
+  }
+  async function prune(prefix, keep) {
+    const keys = (await Mirror.keys()).filter((k) => String(k).startsWith(prefix)).sort();
+    for (const k of keys.slice(0, Math.max(0, keys.length - keep))) await Mirror.del(k);
+  }
+  async function startMirror() {
+    try {
+      const cur = await Mirror.get("current");
+      if (wasWiped && cur) {
+        const saved = cleanDays(cur.days);
+        if (countTasks(saved)) {
+          // The tasks key vanished but the device copy has tasks: bring them back (anything typed since startup wins).
+          state.days = Object.assign(saved, state.days);
+          LS.set("days", state.days);
+          if (LS.raw("settings") == null && cur.settings) { state.settings = cleanSettings(cur.settings); LS.set("settings", state.settings); }
+          if (LS.raw("photo") == null && cleanPhoto(cur.photo)) { state.photo = cleanPhoto(cur.photo); LS.set("photo", state.photo); }
+          applyLook(); renderAll(); markBackupDue();
+          showToast(t("recovered"));
+        }
+      }
+    } catch (e) { console.warn("device copy unavailable", e); }
+    mirrorReady = true;
+    mirrorSave();
   }
 
   /* ================= look: background + ink ================= */
@@ -908,6 +1068,36 @@ main { flex: 1; min-height: 0; display: flex; }
     const last = LS.get("lastBackup", null);
     $("safeLast").textContent = last ? t("lastOn") + new Intl.DateTimeFormat(loc(), { day: "numeric", month: "long", year: "numeric" }).format(new Date(last)) : t("lastNever");
     $("shareBtn").hidden = !canShareFile();
+    $("autoIntro").textContent = t("autoIntro");
+    renderAutoList();
+    const pl = $("persistLine");
+    pl.textContent = "";
+    if (navigator.storage && navigator.storage.persisted) {
+      navigator.storage.persisted().then((ok) => { pl.textContent = ok ? t("persistYes") : t("persistNo"); }).catch(() => {});
+    }
+  }
+  async function renderAutoList() {
+    const box = $("autoList");
+    let keys = [];
+    try { keys = (await Mirror.keys()).filter((k) => /^(snap|before)-/.test(k)).sort().reverse(); } catch (e) { keys = []; }
+    box.textContent = "";
+    if (!keys.length) { const p = document.createElement("p"); p.className = "last"; p.textContent = t("autoNone"); box.appendChild(p); return; }
+    const fmt = new Intl.DateTimeFormat(loc(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    let shown = 0;
+    for (const k of keys) {
+      let snap = null;
+      try { snap = await Mirror.get(k); } catch (e) { snap = null; }
+      const n = snap ? countTasks(cleanDays(snap.days)) : 0;
+      if (!n) continue;                                // an empty copy is no use to bring back
+      shown++;
+      const row = document.createElement("div"); row.className = "autorow";
+      const label = document.createElement("span");
+      label.textContent = cap(fmt.format(new Date(snap.savedAt || Date.now()))) + " · " + n + " " + t("tasksWord") + (String(k).startsWith("before-") ? " · " + t("beforeWord") : "");
+      const b = document.createElement("button"); b.className = "btn btn-soft"; b.textContent = t("autoRestore");
+      b.addEventListener("click", () => askRestore(snap));
+      row.append(label, b); box.appendChild(row);
+    }
+    if (!shown) { const p = document.createElement("p"); p.className = "last"; p.textContent = t("autoNone"); box.appendChild(p); }
   }
   $("shareBtn").addEventListener("click", async () => {
     try { await navigator.share({ files: [backupFile()], title: "Everyday Highlights" }); backupDone(); }
@@ -926,29 +1116,24 @@ main { flex: 1; min-height: 0; display: flex; }
     let data = null;
     try { data = JSON.parse(await file.text()); } catch (err) { data = null; }
     if (!data || data.app !== "everyday-highlights" || typeof data.days !== "object" || !data.days) { showToast(t("badFile")); return; }
+    askRestore(data);
+  });
+  function askRestore(data) {
     $("cfTitle").textContent = t("restoreQ"); $("cfYes").textContent = t("restoreYes"); $("cfNo").textContent = t("restoreNo");
     $("confirm").hidden = false; $("cfYes").focus();
-    $("cfYes").onclick = () => {
-      $("confirm").hidden = true;
-      const days = {};
-      Object.keys(data.days).forEach((k) => {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !Array.isArray(data.days[k])) return;
-        const list = data.days[k].filter((x) => x && typeof x.text === "string" && x.text.trim())
-          .map((x) => ({ id: typeof x.id === "string" ? x.id : uid(), text: x.text.slice(0, 120), time: /^\d{2}:\d{2}$/.test(x.time || "") ? x.time : "", done: !!x.done }));
-        if (list.length) days[k] = list;
-      });
-      state.days = days; persistDay();
-      if (data.settings && typeof data.settings === "object") {
-        const st = data.settings;
-        state.settings = { bg: typeof st.bg === "string" ? st.bg : DEFAULT_BG, ink: safeInk(st.ink), lang: LANGS[st.lang] ? st.lang : "el" };
-      }
-      state.photo = typeof data.photo === "string" && data.photo.startsWith("data:image/") ? data.photo : null;
-      if (state.settings.bg === "own" && !state.photo) state.settings.bg = DEFAULT_BG;
-      persistPhoto(); persistSettings();
-      applyLook(); renderAll(); markBackupDue();
-      showToast(t("restored"));
-    };
-  });
+    $("cfYes").onclick = () => { $("confirm").hidden = true; restoreData(data); };
+  }
+  async function restoreData(data) {
+    // keep what is here now, in case the backup turns out to be the wrong one
+    try { await Mirror.put("before-" + new Date().toISOString(), snapshot()); await prune("before-", 5); } catch (e) { /* ignore */ }
+    state.days = cleanDays(data.days); persistAllDays();
+    if (data.settings && typeof data.settings === "object") { state.settings = cleanSettings(data.settings); state.settings.ink = safeInk(state.settings.ink); }
+    state.photo = cleanPhoto(data.photo);
+    if (state.settings.bg === "own" && !state.photo) state.settings.bg = DEFAULT_BG;
+    persistPhoto(); persistSettings();
+    applyLook(); renderAll(); markBackupDue();
+    showToast(t("restored"));
+  }
   $("cfNo").addEventListener("click", () => { $("confirm").hidden = true; });
 
   // own photo: shrink it so it fits in storage
@@ -1082,6 +1267,7 @@ main { flex: 1; min-height: 0; display: flex; }
     LS.set("remindedOn", todayKey());
     setTimeout(() => { showToast(t("remind")); clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").hidden = true; }, 7000); }, 900);
   }
+  startMirror();
   // Ask the browser not to clear our data when space is low, and make the app work offline.
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { /* ignore */ }
   if ("serviceWorker" in navigator) {

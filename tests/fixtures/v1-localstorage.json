@@ -1,0 +1,6 @@
+{
+ "eh_days": "{\"2026-12-02\": [{\"id\": \"a1\", \"text\": \"Τένις\", \"time\": \"17:00\", \"done\": false}, {\"id\": \"a2\", \"text\": \"Ραντεβού στον οδοντίατρο\", \"time\": \"\", \"done\": true}], \"2026-12-05\": [{\"id\": \"b1\", \"text\": \"Πιάνο\", \"time\": \"\", \"done\": false}], \"2027-01-10\": [{\"id\": \"c1\", \"text\": \"Γενέθλια\", \"time\": \"12:30\", \"done\": false}]}",
+ "eh_settings": "{\"bg\": \"own\", \"ink\": \"#8e44ad\", \"lang\": \"el\"}",
+ "eh_photo": "\"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==\"",
+ "eh_lastBackup": "\"2026-11-30T10:00:00.000Z\""
+}

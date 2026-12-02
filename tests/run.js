@@ -1,0 +1,175 @@
+// Safety checks for Everyday Highlights. Run before every push:  node tests/run.js
+// Needs Playwright with Chromium (npm i -D playwright && npx playwright install chromium).
+// Serves the repo at /everyday-highlights/ (like GitHub Pages) and checks that saved data survives
+// upgrades, wipes, two open windows, corrupt values and restores, plus the main screens.
+"use strict";
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const { chromium } = require("playwright");
+
+const ROOT = path.resolve(__dirname, "..");
+const BASE = "/everyday-highlights/";
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json",
+  ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".md": "text/plain" };
+const FIX = (f) => path.join(__dirname, "fixtures", f);
+const V1 = JSON.parse(fs.readFileSync(FIX("v1-localstorage.json"), "utf8"));
+
+let failures = 0;
+function check(name, ok, detail = "") {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? "  — " + detail : ""}`);
+  if (!ok) failures++;
+}
+
+function serve() {
+  return new Promise((res) => {
+    const srv = http.createServer((req, rsp) => {
+      let p = decodeURIComponent(req.url.split("?")[0]);
+      if (!p.startsWith(BASE)) { rsp.writeHead(404); rsp.end(); return; }
+      p = p.slice(BASE.length) || "index.html";
+      const file = path.join(ROOT, p);
+      if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { rsp.writeHead(404); rsp.end(); return; }
+      rsp.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
+      fs.createReadStream(file).pipe(rsp);
+    }).listen(0, () => res(srv));
+  });
+}
+
+(async () => {
+  const srv = await serve();
+  const URL = `http://localhost:${srv.address().port}${BASE}`;
+  const browser = await chromium.launch();
+  const errors = [];
+  async function fresh(opts = {}) {
+    const ctx = await browser.newContext(Object.assign({ viewport: { width: 800, height: 1280 }, timezoneId: "Europe/Athens", serviceWorkers: "block" }, opts));
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(URL);
+    return { ctx, page };
+  }
+  const ls = (page) => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])));
+  const waitMirror = (page) => page.waitForTimeout(900);
+  async function addTask(page, day, text) {
+    // open the given day of the shown month and save one task
+    await page.locator(".day", { hasText: new RegExp(`^${day}$`) }).first().click();
+    await page.fill(".ttext >> nth=0", text);
+    await page.click("#saveBtn");
+    await page.waitForTimeout(200);
+  }
+  async function gotoMonth(page, y, m) {
+    await page.evaluate(([y, m]) => { location.hash = `day-${y}-${String(m).padStart(2, "0")}-01`; }, [y, m]);
+    await page.waitForTimeout(150);
+    await page.click("#dayBack"); await page.waitForTimeout(150);
+  }
+
+  // 1. Upgrade: data written by the first live version must come through untouched.
+  {
+    const { ctx, page } = await fresh();
+    await page.evaluate((v1) => { localStorage.clear(); for (const k in v1) localStorage.setItem(k, v1[k]); }, V1);
+    await page.reload(); await waitMirror(page);
+    const after = await ls(page);
+    for (const k of Object.keys(V1)) check(`upgrade keeps ${k} byte-for-byte`, after[k] === V1[k]);
+    check("upgrade stamps data version 1", after.eh_version === "1");
+    await gotoMonth(page, 2026, 12);
+    check("upgrade shows Dec 5 as a task day", await page.locator(".day.has-tasks", { hasText: /^5$/ }).count() === 1);
+    check("upgrade keeps own photo background", (await page.evaluate(() => document.getElementById("bg").style.backgroundImage)).includes("data:image/jpeg"));
+    check("upgrade keeps chosen colour", (await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ink").trim())) === "#8e44ad");
+    await ctx.close();
+  }
+
+  // 2. Wipe of localStorage only: the device copy brings everything back.
+  {
+    const { ctx, page } = await fresh();
+    await page.evaluate(() => localStorage.clear()); await page.reload(); await waitMirror(page);
+    await addTask(page, 9, "Κολύμβηση"); await addTask(page, 12, "Χορός"); await waitMirror(page);
+    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("eh_")).forEach((k) => localStorage.removeItem(k)));
+    await page.reload(); await waitMirror(page);
+    const days = JSON.parse((await ls(page)).eh_days || "{}");
+    check("wipe: tasks restored from device copy", Object.keys(days).length === 2, JSON.stringify(Object.keys(days)));
+    check("wipe: recovery message shown", (await page.textContent("#toast")).length > 0 && await page.isVisible("#toast"));
+    // 3. deleting everything on purpose must NOT bring tasks back
+    for (const d of [9, 12]) {
+      await page.locator(".day", { hasText: new RegExp(`^${d}$`) }).first().click();
+      while (await page.locator(".ttext").first().inputValue()) { await page.click(".del >> nth=0"); }
+      await page.click("#saveBtn"); await page.waitForTimeout(150);
+    }
+    await waitMirror(page); await page.reload(); await waitMirror(page);
+    check("deleted tasks stay deleted", (await ls(page)).eh_days === "{}");
+    await ctx.close();
+  }
+
+  // 4. Two windows saving different days keep both.
+  {
+    const { ctx, page } = await fresh();
+    await page.evaluate(() => localStorage.clear()); await page.reload();
+    const page2 = await ctx.newPage(); await page2.goto(URL); await page2.waitForTimeout(300);
+    await addTask(page, 3, "Αγγλικά");
+    await addTask(page2, 4, "Μπαλέτο");
+    const days = JSON.parse((await ls(page)).eh_days);
+    check("two windows: both days kept", Object.keys(days).length === 2, JSON.stringify(Object.keys(days)));
+    check("two windows: first window sees the second's day", await page.locator(".day.has-tasks").count() === 2);
+    await ctx.close();
+  }
+
+  // 5. A corrupt value is parked, not thrown away.
+  {
+    const { ctx, page } = await fresh();
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem("eh_days", "{broken"); });
+    await page.reload(); await page.waitForTimeout(300);
+    await addTask(page, 6, "Ζωγραφική");
+    const after = await ls(page);
+    check("corrupt data kept in rescue key", after.eh_rescue_days === "{broken");
+    check("app keeps working after corrupt data", JSON.parse(after.eh_days)[Object.keys(JSON.parse(after.eh_days))[0]][0].text === "Ζωγραφική");
+    await ctx.close();
+  }
+
+  // 6. Restoring an old backup file (v1 format) keeps a copy of what was there before.
+  {
+    const { ctx, page } = await fresh();
+    await page.evaluate(() => localStorage.clear()); await page.reload(); await waitMirror(page);
+    await addTask(page, 7, "Θα αντικατασταθεί"); await waitMirror(page);
+    await page.click("#lookBtn"); await page.click("#tabSafe");
+    await page.setInputFiles("#restoreInput", FIX("v1-backup.json")); await page.waitForTimeout(200);
+    await page.click("#cfYes"); await page.waitForTimeout(800);
+    const days = JSON.parse((await ls(page)).eh_days);
+    check("v1 backup file restores all days", Object.keys(days).length === 3);
+    await page.click("#tabBg"); await page.click("#tabSafe"); await page.waitForTimeout(500);
+    check("restore leaves a 'before' device copy to undo with", await page.locator(".autorow").count() >= 1);
+    await ctx.close();
+  }
+
+  // 7. Main screens: save, unsaved-changes prompt, languages, month change.
+  {
+    const { ctx, page } = await fresh();
+    await page.evaluate(() => localStorage.clear()); await page.reload();
+    await page.locator(".day", { hasText: /^5$/ }).first().click();
+    await page.fill(".ttext >> nth=0", "Πιάνο");
+    await page.click("#dayBack");
+    check("unsaved changes prompt appears", await page.isVisible("#dialog"));
+    await page.click("#dlgSave"); await page.waitForTimeout(200);
+    check("saving from the prompt marks the day red", await page.locator(".day.has-tasks").count() === 1);
+    const before = await page.textContent("#monthTitle");
+    await page.click("#nextBtn");
+    check("next month arrow works", (await page.textContent("#monthTitle")) !== before);
+    for (const [i, word] of [[1, "January"], [2, "Janvier"], [3, "Januar"], [4, "Enero"], [0, "Ιανουάριος"]]) {
+      await page.click("#langBtn"); await page.locator("#langMenu button").nth(i).click(); await page.waitForTimeout(100);
+      const title = await page.textContent("#monthTitle");
+      check(`language ${word}`, title.startsWith(word) || title.includes("Ιανουάριος") === (word === "Ιανουάριος"), title);
+    }
+    await ctx.close();
+  }
+
+  // 8. Offline: after one visit the app opens without internet (service worker on).
+  {
+    const { ctx, page } = await fresh({ serviceWorkers: "allow" });
+    await page.waitForTimeout(1500); await page.reload(); await page.waitForTimeout(1200);
+    await ctx.setOffline(true); await page.reload(); await page.waitForTimeout(800);
+    check("opens offline", await page.isVisible("#calView"));
+    await ctx.close();
+  }
+
+  check("no page errors", errors.length === 0, errors.join(" | "));
+  await browser.close(); srv.close();
+  console.log(failures ? `\n${failures} check(s) failed — do not push.` : "\nAll checks passed.");
+  process.exit(failures ? 1 : 0);
+})();
