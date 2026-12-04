@@ -1,13 +1,14 @@
 // Keeps Everyday Highlights working without internet.
-const CACHE = "eh-v5";
+const CACHE = "eh-v6";
 const PRECACHE = [
   "./",
   "index.html",
   "manifest.webmanifest",
-  "icons/apple-touch-icon.png",
-  "icons/icon-192.png",
-  "icons/icon-512.png",
-  "icons/icon-maskable-512.png",
+  "icons/rose-192.png",
+  "icons/rose-512.png",
+  "icons/rose-apple-touch.png",
+  "icons/rose-logo-96.png",
+  "icons/rose-maskable-512.png",
   "fonts/comfortaa-greek-500-normal.woff2",
   "fonts/comfortaa-greek-700-normal.woff2",
   "fonts/comfortaa-latin-500-normal.woff2",
