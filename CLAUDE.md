@@ -21,3 +21,4 @@ node tests/run.js
 All checks must pass. They cover upgrading from the first live version's data, recovery after storage is emptied, two open windows, corrupt values, restoring old backup files, the main screens and offline start. If you add a feature that stores something, add a check for it.
 
 When the page or its files change, bump `CACHE` in `sw.js` (e.g. `eh-v3` → `eh-v4`) so installed apps pick up the new files. Keep `tests/` out of the service worker's precache list.
+- The OpenRouter key lives only in `eh_aiKey` on the device. Never put a key in the repository, and never add it to `backupFile()` or `snapshot()` (a test checks both).

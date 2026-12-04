@@ -30,7 +30,7 @@
 :root {
   --ink: #d63fa0;            /* the girl's chosen colour for ALL letters and numbers */
   --ink-glow: none;          /* outline added automatically for very light colours */
-  --task-red: #e8000b;       /* days that still have tasks: strong, saturated red */
+  --task-ink: #7a1a55;       /* days that still have tasks: a darker shade of --ink, set in applyLook() */
   --rose: #ff5fa8;           /* today ring */
   --rose-soft: #ffe1ef;
   --panel: rgba(255, 255, 255, 0.84);
@@ -86,6 +86,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rose); outl
   min-width: 0;
 }
 .brand .logo { width: 40px; height: 40px; flex: none; border-radius: 50%; box-shadow: 0 1px 4px rgba(120, 0, 50, .25); }
+.brand { padding-right: 6px; }
+.aimic {
+  position: relative; flex: none; width: 42px; height: 42px; border-radius: 50%; border: 0; padding: 0;
+  display: grid; place-items: center; background: var(--ink); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.2);
+}
+.aimic svg { width: 22px; height: 22px; }
+.aimic .spark { position: absolute; top: -7px; right: -7px; font-size: 17px; line-height: 1; text-shadow: none; }
+.aimic:active { transform: scale(.92); }
+.aimic.light-ink, .aibig.light-ink { color: #3a2a33; }
 .brand-name {
   font-family: var(--font-brand); font-size: clamp(22px, 3.4vw, 32px); line-height: 1.1;
   color: var(--ink); text-shadow: var(--ink-glow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -157,7 +166,7 @@ main { flex: 1; min-height: 0; display: flex; }
 .day:active { transform: scale(0.94); }
 .day .num { display: grid; place-items: center; width: 1.9em; height: 1.9em; border-radius: 50%; }
 .day.today .num { box-shadow: 0 0 0 4px var(--rose); background: rgba(255, 95, 168, 0.12); }
-.day.has-tasks { color: var(--task-red); text-shadow: none; font-weight: 700; -webkit-text-stroke: 0.045em var(--task-red); }
+.day.has-tasks { color: var(--task-ink); text-shadow: none; font-weight: 700; -webkit-text-stroke: 0.045em var(--task-ink); }
 .day.has-tasks .num { font-weight: 700; }
 .blank { visibility: hidden; }
 /* Home screen: a smaller calendar so more of the background shows. --cal-max is the one size to tune. */
@@ -265,7 +274,7 @@ main { flex: 1; min-height: 0; display: flex; }
   background: rgba(255,255,255,.9); border-radius: 18px; padding: 14px 18px; border: 2px solid var(--line);
   font-family: var(--font-display); font-weight: 700; font-size: 26px; color: var(--ink); text-shadow: var(--ink-glow);
 }
-.preview .red { color: var(--task-red); text-shadow: none; }
+.preview .busy { color: var(--task-ink); text-shadow: none; -webkit-text-stroke: 0.045em var(--task-ink); }
 .slider { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; }
 .slider input { flex: 1; min-width: 0; accent-color: var(--ink); height: 32px; }
 .note { font-size: 15px; font-weight: 700; opacity: .85; }
@@ -294,8 +303,36 @@ main { flex: 1; min-height: 0; display: flex; }
   z-index: 60; background: #fff; color: var(--ink); text-shadow: var(--ink-glow); font-weight: 800; font-size: 17px;
   padding: 12px 22px; border-radius: 999px; box-shadow: var(--shadow); max-width: calc(100% - 32px); text-align: center;
 }
+/* AI microphone card */
+.modal .card.aicard { text-align: left; max-width: 520px; max-height: calc(100dvh - 40px); overflow-y: auto; }
+.aicard h2 { text-align: center; }
+.aistage { display: flex; flex-direction: column; gap: 14px; }
+.aihelp { margin: 0; font-weight: 700; font-size: 16px; line-height: 1.45; color: #4a3a44; }
+.aihelp.small { font-size: 14px; opacity: .85; }
+.aicard textarea, .aicard input[type=text], .aicard input[type=password], .aicard input[type=time] {
+  font: inherit; font-size: 18px; font-weight: 700; width: 100%; box-sizing: border-box; min-height: 48px;
+  border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; background: #fff; color: #333;
+}
+.aicard textarea { resize: vertical; }
+.aicard label { display: flex; flex-direction: column; gap: 6px; font-weight: 800; font-size: 14px; color: #4a3a44; }
+.aibig {
+  width: 96px; height: 96px; border-radius: 50%; border: 0; padding: 0; margin: 0 auto;
+  display: grid; place-items: center; background: var(--ink); color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.18);
+}
+.aibig svg { width: 46px; height: 46px; }
+.aibig.listening { animation: micpulse 1.1s ease-in-out infinite; }
+.spinner { width: 54px; height: 54px; border-radius: 50%; border: 6px solid var(--rose-soft); border-top-color: var(--ink); animation: spin .9s linear infinite; margin: 8px auto; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.aibusy { text-align: center; }
+.ailist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ailist li { background: var(--rose-soft); border-radius: 18px; padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.ailist .aidate { grid-column: 1 / -1; font-weight: 800; font-size: 17px; color: var(--ink); text-shadow: var(--ink-glow); }
+.ailist .aifields { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ailist input[type=time] { width: auto; align-self: flex-start; }
+.ailist input[type=text] { min-width: 0; }
 .localnote { text-align: center; font-size: 13px; font-weight: 700; opacity: .7; margin: 0; }
 
+@media (max-width: 420px) { .brand .logo { display: none; } .brand { padding-left: 14px; } }
 @media (max-width: 560px) {
   .task, .task.no-mic { grid-template-columns: 44px minmax(0, 1fr) 44px 42px; }
   .timewrap { grid-column: 2; grid-row: 2; }
@@ -313,7 +350,7 @@ main { flex: 1; min-height: 0; display: flex; }
   .iconbtn { width: 46px; height: 46px; }
   .brand .logo { width: 32px; height: 32px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .mic.listening { animation: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .mic.listening, .aibig.listening, .spinner { animation: none; } }
 </style>
 </head>
 <body>
@@ -325,6 +362,7 @@ main { flex: 1; min-height: 0; display: flex; }
     <div class="brand">
       <img class="logo" src="icons/rose-logo-96.png" alt="" width="40" height="40">
       <span class="brand-name">Everyday Highlights</span>
+      <button id="aiBtn" class="aimic" type="button" aria-label="AI"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="spark" aria-hidden="true">✨</span></button>
     </div>
     <button id="lookBtn" class="iconbtn" aria-label="Backgrounds">
       <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -399,6 +437,13 @@ main { flex: 1; min-height: 0; display: flex; }
           <div id="autoList" class="autolist"></div>
         </div>
         <div class="safebox">
+          <p id="aiSafeLine"></p>
+          <div class="safebtns">
+            <button id="aiKeyBtn" class="btn btn-soft"><span id="aiKeyBtnLbl"></span></button>
+            <button id="aiKeyDel" class="btn btn-soft"><span id="aiKeyDelLbl"></span></button>
+          </div>
+        </div>
+        <div class="safebox">
           <p id="restoreIntro"></p>
           <div class="safebtns">
             <button id="restoreBtn" class="btn btn-soft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="restoreLbl"></span></button>
@@ -432,6 +477,43 @@ main { flex: 1; min-height: 0; display: flex; }
     </div>
   </div>
 </div>
+<div id="aiModal" class="modal" hidden>
+  <div class="card aicard" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+    <h2 id="aiTitle"></h2>
+    <div id="aiKeyStage" class="aistage" hidden>
+      <p id="aiKeyIntro" class="aihelp"></p>
+      <label><span id="aiKeyLbl"></span><input id="aiKeyInput" type="password" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+      <label><span id="aiModelLbl"></span><input id="aiModelInput" type="text" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+      <p id="aiPrivacy" class="aihelp small"></p>
+      <div class="row">
+        <button id="aiKeySave" class="btn btn-main" style="justify-content:center"></button>
+        <button id="aiKeyCancel" class="btn-plain"></button>
+      </div>
+    </div>
+    <div id="aiTalkStage" class="aistage" hidden>
+      <button id="aiListen" class="aibig" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <p id="aiHint" class="aihelp" style="text-align:center"></p>
+      <textarea id="aiText" rows="3" maxlength="300"></textarea>
+      <div class="row">
+        <button id="aiGo" class="btn btn-main" style="justify-content:center"></button>
+        <button id="aiCancel" class="btn-plain"></button>
+      </div>
+    </div>
+    <div id="aiBusyStage" class="aistage aibusy" hidden>
+      <div class="spinner"></div>
+      <p id="aiBusyTxt" class="aihelp" style="text-align:center"></p>
+      <div class="row"><button id="aiBusyCancel" class="btn-plain"></button></div>
+    </div>
+    <div id="aiResultStage" class="aistage" hidden>
+      <ul id="aiList" class="ailist"></ul>
+      <div class="row">
+        <button id="aiAdd" class="btn btn-main" style="justify-content:center"></button>
+        <button id="aiAgain" class="btn btn-soft" style="justify-content:center"></button>
+        <button id="aiCancel2" class="btn-plain"></button>
+      </div>
+    </div>
+  </div>
+</div>
 <div id="toast" class="toast" hidden></div>
 <input id="photoInput" type="file" accept="image/*" hidden>
 <input id="restoreInput" type="file" accept=".json,application/json" hidden>
@@ -458,10 +540,11 @@ main { flex: 1; min-height: 0; display: flex; }
     es: { locale: "es-ES", name: "Español" },
   };
   const T = {
-    el: { mic: "Πες το καθήκον με τη φωνή σου", micDenied: "Για να γράφει με τη φωνή σου, πρέπει να επιτρέψεις το μικρόφωνο.", micNoSpeech: "Δεν άκουσα τίποτα. Πάτα το μικρόφωνο και μίλα.", micNet: "Για το μικρόφωνο χρειάζεται ίντερνετ.", micLang: "Το μικρόφωνο δεν ξέρει αυτή τη γλώσσα σε αυτό το τάμπλετ.", micErr: "Το μικρόφωνο δεν δούλεψε. Δοκίμασε ξανά.",
+    el: { aiNo: "Άκυρο", aiBtn: "AI μικρόφωνο: πες τι έχεις να κάνεις", aiTitle: "Πες μου τι έχεις να κάνεις", aiHint: "Πάτα το μικρόφωνο και πες τη μέρα, την ώρα και τι έχεις να κάνεις.", aiHintType: "Γράψε τη μέρα, την ώρα και τι έχεις να κάνεις.", aiGo: "Έτοιμο", aiThinking: "Σκέφτομαι…", aiFoundTitle: "Να το βάλω εδώ;", aiAdd: "Βάλ' το στο ημερολόγιο", aiAgain: "Πες το ξανά", aiAdded: "Μπήκε στο ημερολόγιο!", aiSay: "Πες ή γράψε κάτι πρώτα.", aiNone: "Δεν κατάλαβα τι να βάλω. Πες τη μέρα και τι έχεις να κάνεις.", aiNet: "Για το AI μικρόφωνο χρειάζεται ίντερνετ.", aiSlow: "Το AI άργησε πολύ. Δοκίμασε ξανά.", aiAuth: "Το κλειδί του AI δεν δουλεύει. Ζήτα βοήθεια από έναν μεγάλο.", aiCredit: "Τελείωσαν οι μονάδες στο OpenRouter. Ζήτα βοήθεια από έναν μεγάλο.", aiRate: "Πολλές ερωτήσεις μαζί. Δοκίμασε σε λίγο.", aiModelErr: "Το μοντέλο AI δεν βρέθηκε. Ένας μεγάλος μπορεί να το αλλάξει στο «Αντίγραφο».", aiErr: "Το AI δεν απάντησε σωστά. Δοκίμασε ξανά.", aiKeyTitle: "Κλειδί για το AI μικρόφωνο", aiKeyIntro: "Για γονείς: φτιάξτε ένα κλειδί στο openrouter.ai (Keys), καλύτερα με μικρό όριο χρέωσης, και επικολλήστε το εδώ. Μένει μόνο σε αυτό το τάμπλετ και δεν μπαίνει στα αντίγραφα.", aiKeyLbl: "Κλειδί OpenRouter", aiModelLbl: "Μοντέλο", aiPrivacy: "Ό,τι λέγεται στο AI μικρόφωνο στέλνεται στο OpenRouter, για να το καταλάβει το μοντέλο. Τα καθήκοντα μένουν στο τάμπλετ.", aiKeyBad: "Αυτό δεν μοιάζει με κλειδί.", aiKeySaved: "Το κλειδί αποθηκεύτηκε!", aiSafeOn: "AI μικρόφωνο: έτοιμο ✓", aiSafeOff: "AI μικρόφωνο: χρειάζεται ένα κλειδί OpenRouter (το βάζει ένας μεγάλος).", aiKeyBtn: "Κλειδί AI", aiKeyDel: "Σβήσε το κλειδί", aiKeyGone: "Το κλειδί σβήστηκε.",
+      mic: "Πες το καθήκον με τη φωνή σου", micDenied: "Για να γράφει με τη φωνή σου, πρέπει να επιτρέψεις το μικρόφωνο.", micNoSpeech: "Δεν άκουσα τίποτα. Πάτα το μικρόφωνο και μίλα.", micNet: "Για το μικρόφωνο χρειάζεται ίντερνετ.", micLang: "Το μικρόφωνο δεν ξέρει αυτή τη γλώσσα σε αυτό το τάμπλετ.", micErr: "Το μικρόφωνο δεν δούλεψε. Δοκίμασε ξανά.",
       add: "Νέο καθήκον", save: "Αποθήκευση", ph: "π.χ. Τένις", time: "ώρα", tabBg: "Φόντα", tabColor: "Χρώμα γραμμάτων",
       own: "Βάλε δική σου φωτογραφία", mine: "Η φωτογραφία μου", drawn: "Ζωγραφιστά", photos: "Φωτογραφίες", ready: "Διάλεξε χρώμα", wheel: "Όλα τα χρώματα",
-      darker: "πιο σκούρο", lighter: "πιο ανοιχτό", red: "Το κόκκινο δεν υπάρχει, γιατί είναι για τις μέρες που έχουν καθήκοντα.",
+      darker: "πιο σκούρο", lighter: "πιο ανοιχτό", red: "Οι μέρες με καθήκοντα γίνονται πιο σκούρες, στο ίδιο χρώμα με τα γράμματα.",
       ask: "Θέλεις να αποθηκεύσεις;", yes: "Ναι, αποθήκευση", no: "Όχι, χωρίς αποθήκευση", cancel: "Συνέχισε να γράφεις",
       saved: "Αποθηκεύτηκε!", photoErr: "Δεν μπόρεσα να ανοίξω αυτή τη φωτογραφία. Δοκίμασε άλλη.", saveErr: "Δεν αποθηκεύτηκε! Ο χώρος στο τάμπλετ ίσως είναι γεμάτος.",
       local: "Τα καθήκοντα αποθηκεύονται μόνο σε αυτή τη συσκευή.", today: "Σήμερα", remove: "Σβήσε", previewDay: "Μέρα", back: "Πίσω",
@@ -470,10 +553,11 @@ main { flex: 1; min-height: 0; display: flex; }
       beforeWord: "πριν την επαναφορά",
       recovered: "Τα καθήκοντά σου είχαν σβηστεί από το τάμπλετ και γύρισαν πίσω από το αυτόματο αντίγραφο!", autoIntro: "Αυτόματα αντίγραφα: η εφαρμογή κρατάει μόνη της ένα αντίγραφο κάθε μέρα μέσα στο τάμπλετ.", autoNone: "Δεν υπάρχει ακόμα αυτόματο αντίγραφο. Θα φτιαχτεί από αύριο.", autoRestore: "Φέρε πίσω", tasksWord: "καθήκοντα", persistYes: "✓ Ο Chrome φυλάει τα δεδομένα της εφαρμογής και δεν θα τα σβήσει μόνος του.", persistNo: "Ο Chrome μπορεί να σβήσει τα δεδομένα αν γεμίσει ο χώρος. Βάλε την εφαρμογή στην αρχική οθόνη και κράτα αντίγραφα.",
       tabSafe: "Αντίγραφο", safeIntro: "Κράτα ένα αντίγραφο με όλα σου τα καθήκοντα, για να μη χαθούν ποτέ. Καλό είναι να το κάνεις κάθε εβδομάδα.", share: "Στείλε αντίγραφο", download: "Αποθήκευσε αντίγραφο στο τάμπλετ", lastNever: "Δεν έχεις κρατήσει ακόμα αντίγραφο.", lastOn: "Τελευταίο αντίγραφο: ", restoreIntro: "Αν χάθηκαν τα καθήκοντά σου, διάλεξε ένα αντίγραφο για να γυρίσουν πίσω.", restore: "Φέρε πίσω από αντίγραφο", restoreQ: "Να γυρίσουν τα καθήκοντα από αυτό το αντίγραφο; Ό,τι υπάρχει τώρα θα αντικατασταθεί.", restoreYes: "Ναι, φέρ' τα πίσω", restoreNo: "Όχι", restored: "Τα καθήκοντα γύρισαν πίσω!", badFile: "Αυτό το αρχείο δεν είναι αντίγραφο του Everyday Highlights.", backedUp: "Το αντίγραφο έγινε!", remind: "Καιρός για αντίγραφο ασφαλείας! Πάτα τον πίνακα πάνω δεξιά και μετά «Αντίγραφο»." },
-    en: { mic: "Say the task out loud", micDenied: "To type with your voice, allow the microphone.", micNoSpeech: "I didn't hear anything. Tap the microphone and speak.", micNet: "The microphone needs the internet.", micLang: "The microphone doesn't know this language on this tablet.", micErr: "The microphone didn't work. Try again.",
+    en: { aiNo: "Cancel", aiBtn: "AI microphone: say what you have to do", aiTitle: "Tell me what you have to do", aiHint: "Tap the microphone and say the day, the time and what you have to do.", aiHintType: "Write the day, the time and what you have to do.", aiGo: "Done", aiThinking: "Thinking…", aiFoundTitle: "Shall I put it here?", aiAdd: "Put it in the calendar", aiAgain: "Say it again", aiAdded: "It's in the calendar!", aiSay: "Say or write something first.", aiNone: "I didn't understand what to add. Say the day and what you have to do.", aiNet: "The AI microphone needs the internet.", aiSlow: "The AI took too long. Try again.", aiAuth: "The AI key doesn't work. Ask a grown-up for help.", aiCredit: "The OpenRouter credits have run out. Ask a grown-up for help.", aiRate: "Too many questions at once. Try again in a moment.", aiModelErr: "The AI model wasn't found. A grown-up can change it under “Backup”.", aiErr: "The AI didn't answer properly. Try again.", aiKeyTitle: "Key for the AI microphone", aiKeyIntro: "For parents: create a key at openrouter.ai (Keys), ideally with a low credit limit, and paste it here. It stays on this tablet only and is not included in backups.", aiKeyLbl: "OpenRouter key", aiModelLbl: "Model", aiPrivacy: "What is said to the AI microphone is sent to OpenRouter so the model can understand it. The tasks stay on the tablet.", aiKeyBad: "That doesn't look like a key.", aiKeySaved: "Key saved!", aiSafeOn: "AI microphone: ready ✓", aiSafeOff: "AI microphone: needs an OpenRouter key (a grown-up adds it).", aiKeyBtn: "AI key", aiKeyDel: "Delete the key", aiKeyGone: "The key was deleted.",
+      mic: "Say the task out loud", micDenied: "To type with your voice, allow the microphone.", micNoSpeech: "I didn't hear anything. Tap the microphone and speak.", micNet: "The microphone needs the internet.", micLang: "The microphone doesn't know this language on this tablet.", micErr: "The microphone didn't work. Try again.",
       add: "New task", save: "Save", ph: "e.g. Tennis", time: "time", tabBg: "Backgrounds", tabColor: "Letter colour",
       own: "Use your own photo", mine: "My photo", drawn: "Drawings", photos: "Photos", ready: "Ready colours", wheel: "All the colours",
-      darker: "darker", lighter: "lighter", red: "There is no red, because red is for the days that have tasks.",
+      darker: "darker", lighter: "lighter", red: "Days with tasks turn a darker shade of the letter colour.",
       ask: "Do you want to save?", yes: "Yes, save", no: "No, don't save", cancel: "Keep writing",
       saved: "Saved!", photoErr: "I couldn't open that photo. Try another one.", saveErr: "Not saved! The tablet may be out of space.",
       local: "Tasks are saved only on this device.", today: "Today", remove: "Delete", previewDay: "Day", back: "Back",
@@ -482,10 +566,11 @@ main { flex: 1; min-height: 0; display: flex; }
       beforeWord: "before a restore",
       recovered: "Your tasks had been erased from the tablet and came back from the automatic copy!", autoIntro: "Automatic copies: the app keeps a copy every day on this tablet by itself.", autoNone: "No automatic copy yet. The first one is made tomorrow.", autoRestore: "Bring back", tasksWord: "tasks", persistYes: "✓ Chrome protects the app's data and won't erase it by itself.", persistNo: "Chrome may erase the data if the tablet runs out of space. Add the app to the home screen and keep backups.",
       tabSafe: "Backup", safeIntro: "Keep a copy of all your tasks so they are never lost. It's good to do it every week.", share: "Send a backup", download: "Save a backup on the tablet", lastNever: "You haven't made a backup yet.", lastOn: "Last backup: ", restoreIntro: "If your tasks were lost, choose a backup to bring them back.", restore: "Bring back from a backup", restoreQ: "Bring back the tasks from this backup? What is here now will be replaced.", restoreYes: "Yes, bring them back", restoreNo: "No", restored: "Your tasks are back!", badFile: "This file is not an Everyday Highlights backup.", backedUp: "Backup done!", remind: "Time for a backup! Tap the picture at the top right, then “Backup”." },
-    fr: { mic: "Dis la tâche à voix haute", micDenied: "Pour écrire avec ta voix, autorise le micro.", micNoSpeech: "Je n'ai rien entendu. Touche le micro et parle.", micNet: "Le micro a besoin d'internet.", micLang: "Le micro ne connaît pas cette langue sur cette tablette.", micErr: "Le micro n'a pas marché. Réessaie.",
+    fr: { aiNo: "Annuler", aiBtn: "Micro IA : dis ce que tu as à faire", aiTitle: "Dis-moi ce que tu as à faire", aiHint: "Touche le micro et dis le jour, l'heure et ce que tu as à faire.", aiHintType: "Écris le jour, l'heure et ce que tu as à faire.", aiGo: "C'est bon", aiThinking: "Je réfléchis…", aiFoundTitle: "Je le mets ici ?", aiAdd: "Mettre dans le calendrier", aiAgain: "Redis-le", aiAdded: "C'est dans le calendrier !", aiSay: "Dis ou écris quelque chose d'abord.", aiNone: "Je n'ai pas compris quoi ajouter. Dis le jour et ce que tu as à faire.", aiNet: "Le micro IA a besoin d'internet.", aiSlow: "L'IA a mis trop de temps. Réessaie.", aiAuth: "La clé de l'IA ne marche pas. Demande de l'aide à un adulte.", aiCredit: "Il n'y a plus de crédits OpenRouter. Demande de l'aide à un adulte.", aiRate: "Trop de questions à la fois. Réessaie dans un instant.", aiModelErr: "Le modèle IA est introuvable. Un adulte peut le changer dans « Sauvegarde ».", aiErr: "L'IA n'a pas bien répondu. Réessaie.", aiKeyTitle: "Clé pour le micro IA", aiKeyIntro: "Pour les parents : créez une clé sur openrouter.ai (Keys), de préférence avec une petite limite de crédit, et collez-la ici. Elle reste seulement sur cette tablette et n'est pas dans les sauvegardes.", aiKeyLbl: "Clé OpenRouter", aiModelLbl: "Modèle", aiPrivacy: "Ce qui est dit au micro IA est envoyé à OpenRouter pour que le modèle le comprenne. Les tâches restent sur la tablette.", aiKeyBad: "Ça ne ressemble pas à une clé.", aiKeySaved: "Clé enregistrée !", aiSafeOn: "Micro IA : prêt ✓", aiSafeOff: "Micro IA : il faut une clé OpenRouter (un adulte l'ajoute).", aiKeyBtn: "Clé IA", aiKeyDel: "Supprimer la clé", aiKeyGone: "La clé a été supprimée.",
+      mic: "Dis la tâche à voix haute", micDenied: "Pour écrire avec ta voix, autorise le micro.", micNoSpeech: "Je n'ai rien entendu. Touche le micro et parle.", micNet: "Le micro a besoin d'internet.", micLang: "Le micro ne connaît pas cette langue sur cette tablette.", micErr: "Le micro n'a pas marché. Réessaie.",
       add: "Nouvelle tâche", save: "Enregistrer", ph: "ex. Tennis", time: "heure", tabBg: "Fonds", tabColor: "Couleur des lettres",
       own: "Mets ta propre photo", mine: "Ma photo", drawn: "Dessins", photos: "Photos", ready: "Couleurs prêtes", wheel: "Toutes les couleurs",
-      darker: "plus foncé", lighter: "plus clair", red: "Il n'y a pas de rouge, car le rouge est pour les jours qui ont des tâches.",
+      darker: "plus foncé", lighter: "plus clair", red: "Les jours avec des tâches prennent une teinte plus foncée de la couleur des lettres.",
       ask: "Tu veux enregistrer ?", yes: "Oui, enregistrer", no: "Non, ne pas enregistrer", cancel: "Continuer à écrire",
       saved: "Enregistré !", photoErr: "Je n'ai pas pu ouvrir cette photo. Essaie une autre.", saveErr: "Pas enregistré ! La tablette est peut-être pleine.",
       local: "Les tâches sont enregistrées seulement sur cet appareil.", today: "Aujourd'hui", remove: "Supprimer", previewDay: "Jour", back: "Retour",
@@ -494,10 +579,11 @@ main { flex: 1; min-height: 0; display: flex; }
       beforeWord: "avant une récupération",
       recovered: "Tes tâches avaient été effacées de la tablette et sont revenues grâce à la copie automatique !", autoIntro: "Copies automatiques : l'appli garde toute seule une copie chaque jour sur cette tablette.", autoNone: "Pas encore de copie automatique. La première sera faite demain.", autoRestore: "Récupérer", tasksWord: "tâches", persistYes: "✓ Chrome protège les données de l'appli et ne les effacera pas tout seul.", persistNo: "Chrome peut effacer les données si la tablette manque de place. Ajoute l'appli à l'écran d'accueil et garde des copies.",
       tabSafe: "Sauvegarde", safeIntro: "Garde une copie de toutes tes tâches pour ne jamais les perdre. C'est bien de le faire chaque semaine.", share: "Envoyer une copie", download: "Enregistrer une copie sur la tablette", lastNever: "Tu n'as pas encore fait de copie.", lastOn: "Dernière copie : ", restoreIntro: "Si tes tâches ont disparu, choisis une copie pour les récupérer.", restore: "Récupérer une copie", restoreQ: "Récupérer les tâches de cette copie ? Ce qui est là maintenant sera remplacé.", restoreYes: "Oui, récupérer", restoreNo: "Non", restored: "Tes tâches sont revenues !", badFile: "Ce fichier n'est pas une copie d'Everyday Highlights.", backedUp: "Copie faite !", remind: "C'est l'heure d'une sauvegarde ! Touche le tableau en haut à droite, puis « Sauvegarde »." },
-    de: { mic: "Sag die Aufgabe laut", micDenied: "Um mit deiner Stimme zu schreiben, erlaube das Mikrofon.", micNoSpeech: "Ich habe nichts gehört. Tippe aufs Mikrofon und sprich.", micNet: "Das Mikrofon braucht Internet.", micLang: "Das Mikrofon kennt diese Sprache auf diesem Tablet nicht.", micErr: "Das Mikrofon hat nicht geklappt. Versuch es nochmal.",
+    de: { aiNo: "Abbrechen", aiBtn: "KI-Mikrofon: sag, was du zu tun hast", aiTitle: "Sag mir, was du zu tun hast", aiHint: "Tippe aufs Mikrofon und sag den Tag, die Uhrzeit und was du zu tun hast.", aiHintType: "Schreib den Tag, die Uhrzeit und was du zu tun hast.", aiGo: "Fertig", aiThinking: "Ich denke nach…", aiFoundTitle: "Soll ich es hier eintragen?", aiAdd: "In den Kalender eintragen", aiAgain: "Sag es nochmal", aiAdded: "Steht im Kalender!", aiSay: "Sag oder schreib zuerst etwas.", aiNone: "Ich habe nicht verstanden, was ich eintragen soll. Sag den Tag und was du zu tun hast.", aiNet: "Das KI-Mikrofon braucht Internet.", aiSlow: "Die KI hat zu lange gebraucht. Versuch es nochmal.", aiAuth: "Der KI-Schlüssel funktioniert nicht. Frag einen Erwachsenen um Hilfe.", aiCredit: "Das OpenRouter-Guthaben ist aufgebraucht. Frag einen Erwachsenen um Hilfe.", aiRate: "Zu viele Fragen auf einmal. Versuch es gleich nochmal.", aiModelErr: "Das KI-Modell wurde nicht gefunden. Ein Erwachsener kann es unter „Sicherung“ ändern.", aiErr: "Die KI hat nicht richtig geantwortet. Versuch es nochmal.", aiKeyTitle: "Schlüssel für das KI-Mikrofon", aiKeyIntro: "Für Eltern: Erstellen Sie auf openrouter.ai (Keys) einen Schlüssel, am besten mit einem kleinen Guthabenlimit, und fügen Sie ihn hier ein. Er bleibt nur auf diesem Tablet und ist nicht in den Sicherungen.", aiKeyLbl: "OpenRouter-Schlüssel", aiModelLbl: "Modell", aiPrivacy: "Was ins KI-Mikrofon gesagt wird, geht an OpenRouter, damit das Modell es versteht. Die Aufgaben bleiben auf dem Tablet.", aiKeyBad: "Das sieht nicht wie ein Schlüssel aus.", aiKeySaved: "Schlüssel gespeichert!", aiSafeOn: "KI-Mikrofon: bereit ✓", aiSafeOff: "KI-Mikrofon: braucht einen OpenRouter-Schlüssel (ein Erwachsener trägt ihn ein).", aiKeyBtn: "KI-Schlüssel", aiKeyDel: "Schlüssel löschen", aiKeyGone: "Der Schlüssel wurde gelöscht.",
+      mic: "Sag die Aufgabe laut", micDenied: "Um mit deiner Stimme zu schreiben, erlaube das Mikrofon.", micNoSpeech: "Ich habe nichts gehört. Tippe aufs Mikrofon und sprich.", micNet: "Das Mikrofon braucht Internet.", micLang: "Das Mikrofon kennt diese Sprache auf diesem Tablet nicht.", micErr: "Das Mikrofon hat nicht geklappt. Versuch es nochmal.",
       add: "Neue Aufgabe", save: "Speichern", ph: "z. B. Tennis", time: "Uhrzeit", tabBg: "Hintergründe", tabColor: "Schriftfarbe",
       own: "Eigenes Foto nehmen", mine: "Mein Foto", drawn: "Gemalt", photos: "Fotos", ready: "Fertige Farben", wheel: "Alle Farben",
-      darker: "dunkler", lighter: "heller", red: "Rot gibt es nicht, weil Rot für die Tage mit Aufgaben ist.",
+      darker: "dunkler", lighter: "heller", red: "Tage mit Aufgaben werden dunkler, in derselben Farbe wie die Buchstaben.",
       ask: "Möchtest du speichern?", yes: "Ja, speichern", no: "Nein, nicht speichern", cancel: "Weiterschreiben",
       saved: "Gespeichert!", photoErr: "Dieses Foto konnte ich nicht öffnen. Versuch ein anderes.", saveErr: "Nicht gespeichert! Das Tablet ist vielleicht voll.",
       local: "Aufgaben werden nur auf diesem Gerät gespeichert.", today: "Heute", remove: "Löschen", previewDay: "Tag", back: "Zurück",
@@ -506,10 +592,11 @@ main { flex: 1; min-height: 0; display: flex; }
       beforeWord: "vor dem Zurückholen",
       recovered: "Deine Aufgaben waren vom Tablet gelöscht und sind aus der automatischen Kopie zurück!", autoIntro: "Automatische Kopien: Die App speichert jeden Tag selbst eine Kopie auf diesem Tablet.", autoNone: "Noch keine automatische Kopie. Die erste entsteht morgen.", autoRestore: "Zurückholen", tasksWord: "Aufgaben", persistYes: "✓ Chrome schützt die Daten der App und löscht sie nicht von selbst.", persistNo: "Chrome kann die Daten löschen, wenn das Tablet voll ist. Leg die App auf den Startbildschirm und mach Kopien.",
       tabSafe: "Sicherung", safeIntro: "Bewahre eine Kopie aller Aufgaben auf, damit sie nie verloren gehen. Am besten jede Woche.", share: "Kopie senden", download: "Kopie auf dem Tablet speichern", lastNever: "Du hast noch keine Kopie gemacht.", lastOn: "Letzte Kopie: ", restoreIntro: "Wenn deine Aufgaben weg sind, wähle eine Kopie, um sie zurückzuholen.", restore: "Aus einer Kopie zurückholen", restoreQ: "Aufgaben aus dieser Kopie zurückholen? Was jetzt da ist, wird ersetzt.", restoreYes: "Ja, zurückholen", restoreNo: "Nein", restored: "Deine Aufgaben sind zurück!", badFile: "Diese Datei ist keine Everyday-Highlights-Kopie.", backedUp: "Kopie gemacht!", remind: "Zeit für eine Sicherung! Tippe oben rechts auf das Bild und dann auf „Sicherung“." },
-    es: { mic: "Di la tarea en voz alta", micDenied: "Para escribir con tu voz, permite el micrófono.", micNoSpeech: "No he oído nada. Toca el micrófono y habla.", micNet: "El micrófono necesita internet.", micLang: "El micrófono no conoce este idioma en esta tableta.", micErr: "El micrófono no ha funcionado. Inténtalo otra vez.",
+    es: { aiNo: "Cancelar", aiBtn: "Micrófono IA: di lo que tienes que hacer", aiTitle: "Dime lo que tienes que hacer", aiHint: "Toca el micrófono y di el día, la hora y lo que tienes que hacer.", aiHintType: "Escribe el día, la hora y lo que tienes que hacer.", aiGo: "Listo", aiThinking: "Pensando…", aiFoundTitle: "¿Lo pongo aquí?", aiAdd: "Ponerlo en el calendario", aiAgain: "Dilo otra vez", aiAdded: "¡Ya está en el calendario!", aiSay: "Di o escribe algo primero.", aiNone: "No he entendido qué añadir. Di el día y lo que tienes que hacer.", aiNet: "El micrófono IA necesita internet.", aiSlow: "La IA ha tardado demasiado. Inténtalo otra vez.", aiAuth: "La clave de la IA no funciona. Pide ayuda a un adulto.", aiCredit: "Se han acabado los créditos de OpenRouter. Pide ayuda a un adulto.", aiRate: "Demasiadas preguntas a la vez. Inténtalo en un momento.", aiModelErr: "No se ha encontrado el modelo de IA. Un adulto puede cambiarlo en «Copia».", aiErr: "La IA no ha respondido bien. Inténtalo otra vez.", aiKeyTitle: "Clave para el micrófono IA", aiKeyIntro: "Para padres: creen una clave en openrouter.ai (Keys), mejor con un límite de crédito bajo, y péguenla aquí. Se queda solo en esta tableta y no va en las copias.", aiKeyLbl: "Clave de OpenRouter", aiModelLbl: "Modelo", aiPrivacy: "Lo que se dice al micrófono IA se envía a OpenRouter para que el modelo lo entienda. Las tareas se quedan en la tableta.", aiKeyBad: "Eso no parece una clave.", aiKeySaved: "¡Clave guardada!", aiSafeOn: "Micrófono IA: listo ✓", aiSafeOff: "Micrófono IA: necesita una clave de OpenRouter (la pone un adulto).", aiKeyBtn: "Clave IA", aiKeyDel: "Borrar la clave", aiKeyGone: "La clave se ha borrado.",
+      mic: "Di la tarea en voz alta", micDenied: "Para escribir con tu voz, permite el micrófono.", micNoSpeech: "No he oído nada. Toca el micrófono y habla.", micNet: "El micrófono necesita internet.", micLang: "El micrófono no conoce este idioma en esta tableta.", micErr: "El micrófono no ha funcionado. Inténtalo otra vez.",
       add: "Nueva tarea", save: "Guardar", ph: "p. ej. Tenis", time: "hora", tabBg: "Fondos", tabColor: "Color de letras",
       own: "Pon tu propia foto", mine: "Mi foto", drawn: "Dibujos", photos: "Fotos", ready: "Colores listos", wheel: "Todos los colores",
-      darker: "más oscuro", lighter: "más claro", red: "No hay rojo, porque el rojo es para los días que tienen tareas.",
+      darker: "más oscuro", lighter: "más claro", red: "Los días con tareas se ponen de un tono más oscuro del color de las letras.",
       ask: "¿Quieres guardar?", yes: "Sí, guardar", no: "No, sin guardar", cancel: "Seguir escribiendo",
       saved: "¡Guardado!", photoErr: "No pude abrir esa foto. Prueba con otra.", saveErr: "¡No se guardó! Puede que la tableta esté llena.",
       local: "Las tareas se guardan solo en este dispositivo.", today: "Hoy", remove: "Borrar", previewDay: "Día", back: "Atrás",
@@ -614,6 +701,14 @@ main { flex: 1; min-height: 0; display: flex; }
   function luminance(hex) {
     const c = hexToRgb(hex).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
     return .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+  }
+  // Days with tasks: the same colour, clearly darker (lilac -> dark purple, light blue -> dark blue).
+  // Inks that are already very dark get a lighter shade instead, so the days still stand out.
+  function taskInk(hex) {
+    const [h, s, l] = rgbToHsl(...hexToRgb(hex));
+    const nl = l >= 32 ? Math.max(14, l * 0.5) : Math.min(62, l + 30);
+    const ns = s > 12 ? Math.min(100, s + 10) : s;
+    return rgbToHex(...hslToRgb(h, ns, nl));
   }
   function safeInk(hex) {
     if (!/^#[0-9a-f]{6}$/i.test(hex || "")) return DEFAULT_INK;
@@ -848,10 +943,12 @@ main { flex: 1; min-height: 0; display: flex; }
     const ink = safeInk(state.settings.ink);
     const root = document.documentElement.style;
     root.setProperty("--ink", ink);
+    root.setProperty("--task-ink", taskInk(ink));
     const light = luminance(ink) > 0.42;
     root.setProperty("--ink-glow", light ? "0 0 1px rgba(40,30,40,.9), 0 0 2px rgba(40,30,40,.6)" : "none");
     $("saveBtn").classList.toggle("light-ink", light);
     $("dlgSave").classList.toggle("light-ink", light);
+    document.querySelectorAll(".aimic, .aibig, #aiModal .btn-main").forEach((b) => b.classList.toggle("light-ink", light));
     document.documentElement.lang = state.settings.lang;
   }
 
@@ -979,7 +1076,8 @@ main { flex: 1; min-height: 0; display: flex; }
     if (rec) { const r = rec; rec = null; try { r.stop(); } catch (e) { /* ignore */ } }
     if (recBtn) { recBtn.classList.remove("listening"); recBtn = null; }
   }
-  function dictate(tx, task, btn) {
+  function dictate(tx, task, btn, opts = {}) {
+    const max = opts.max || 120;
     const same = recBtn === btn;
     stopDictation();
     if (same) return;                               // second tap on the same mic: stop
@@ -996,7 +1094,7 @@ main { flex: 1; min-height: 0; display: flex; }
       said = said.replace(/\s+/g, " ").trim();
       if (!said) return;
       if (!base) said = said.charAt(0).toLocaleUpperCase(loc()) + said.slice(1);
-      tx.value = ((base ? base + " " : "") + said).slice(0, 120);
+      tx.value = ((base ? base + " " : "") + said).slice(0, max);
       task.text = tx.value;
       cbLabel(tx);
     };
@@ -1007,13 +1105,226 @@ main { flex: 1; min-height: 0; display: flex; }
         "no-speech": "micNoSpeech", "network": "micNet", "language-not-supported": "micLang" }[code] || "micErr";
       showToast(t(msg));
     };
-    r.onend = () => { if (rec === r) stopDictation(); };
+    r.onend = () => { if (rec === r) { stopDictation(); if (opts.onEnd) opts.onEnd(); } };
     btn.classList.add("listening");
     recTimer = setTimeout(stopDictation, 15000);     // never stay stuck "listening"
     try { r.start(); } catch (e) { stopDictation(); showToast(t("micErr")); }
   }
   function cbLabel(tx) { const cb = tx.parentElement && tx.parentElement.querySelector(".check input"); if (cb) cb.setAttribute("aria-label", tx.value || t("add")); }
   document.addEventListener("visibilitychange", () => { if (document.hidden) stopDictation(); });
+
+  /* ================= AI microphone (OpenRouter) ================= */
+  // She says e.g. "στις 2 Ιανουαρίου έχω πάρτι ώρα 2"; an AI model turns it into {date, time, text},
+  // she checks the card and the task is added to that day.
+  // The OpenRouter key is typed in on the device by a parent. It is kept only in eh_aiKey on this device:
+  // never in the code, never in backup files, never in the device copies (snapshot() lists its fields).
+  const AI_URL = "https://openrouter.ai/api/v1/chat/completions";
+  const AI_DEFAULT_MODEL = "anthropic/claude-opus-5.5";
+  // tried in order if the chosen model name does not exist on OpenRouter
+  const AI_FALLBACKS = ["anthropic/claude-opus-5.5", "anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-5.5", "anthropic/claude-sonnet-4.5"];
+  const aiKey = () => { const k = LS.get("aiKey", ""); return typeof k === "string" ? k.trim() : ""; };
+  const aiModel = () => { const m = LS.get("aiModel", ""); return (typeof m === "string" && m.trim()) || AI_DEFAULT_MODEL; };
+  let aiCtl = null, aiFound = [], aiAfterKey = null;
+
+  function aiStage(name) {
+    ["key", "talk", "busy", "result"].forEach((n) => { $("ai" + n.charAt(0).toUpperCase() + n.slice(1) + "Stage").hidden = n !== name; });
+  }
+  function openAi() {
+    closeLangMenu();
+    $("aiModal").hidden = false;
+    if (!aiKey()) { showKeyStage(() => aiTalk(true)); return; }
+    aiTalk(true);
+  }
+  function closeAi() {
+    stopDictation();
+    if (aiCtl) { aiCtl.abort(); aiCtl = null; }
+    aiAfterKey = null;
+    $("aiModal").hidden = true;
+  }
+  function showKeyStage(after) {
+    aiAfterKey = after || null;
+    $("aiModal").hidden = false;
+    $("aiTitle").textContent = t("aiKeyTitle");
+    $("aiKeyIntro").textContent = t("aiKeyIntro");
+    $("aiKeyLbl").textContent = t("aiKeyLbl"); $("aiModelLbl").textContent = t("aiModelLbl");
+    $("aiPrivacy").textContent = t("aiPrivacy");
+    $("aiKeySave").textContent = t("save"); $("aiKeyCancel").textContent = t("aiNo");
+    $("aiKeyInput").value = ""; $("aiKeyInput").placeholder = aiKey() ? "••••••••" + aiKey().slice(-4) : "sk-or-…";
+    $("aiModelInput").value = aiModel();
+    aiStage("key");
+  }
+  function aiTalk(listen) {
+    $("aiTitle").textContent = t("aiTitle");
+    $("aiHint").textContent = SpeechRec ? t("aiHint") : t("aiHintType");
+    $("aiListen").hidden = !SpeechRec; $("aiListen").setAttribute("aria-label", t("mic"));
+    $("aiText").setAttribute("aria-label", t("aiTitle"));
+    $("aiGo").textContent = t("aiGo"); $("aiCancel").textContent = t("aiNo");
+    $("aiText").value = "";
+    aiStage("talk");
+    if (listen && SpeechRec) aiListen();
+  }
+  function aiListen() {
+    dictate($("aiText"), { text: "" }, $("aiListen"), { max: 300, onEnd: () => {
+      // she stopped talking: go on by herself, no extra tap needed
+      if (!$("aiModal").hidden && !$("aiTalkStage").hidden && $("aiText").value.trim()) aiAsk($("aiText").value.trim());
+    } });
+  }
+
+  const realDate = (k) => {
+    if (!DATE_RE.test(k)) return false;
+    const [y, m, d] = k.split("-").map(Number), dt = new Date(y, m - 1, d);
+    return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d && y >= 2000 && y <= 2100;
+  };
+  function nextDateOf(month, day) {          // the next time this day/month comes, today included
+    const now = new Date(), y = now.getFullYear();
+    const k = keyOf(y, month - 1, day);
+    return k >= todayKey() ? k : keyOf(y + 1, month - 1, day);
+  }
+  function aiPrompt() {
+    const today = todayKey();
+    const wd = new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(new Date());
+    return [
+      "You turn a child's spoken sentence into tasks for a diary app.",
+      `Today is ${wd} ${today} (Europe/Athens). The child speaks ${LANGS[state.settings.lang].name}.`,
+      'Reply with JSON only, no other text: {"tasks":[{"date":"YYYY-MM-DD","time":"HH:MM or empty","text":"..."}]}',
+      "Rules:",
+      '- One entry per separate task. If the sentence holds no task, reply {"tasks":[]}.',
+      "- date: the day the task happens. A day and month without a year means the next time that date comes, today included. Work out relative days (tomorrow, the day after tomorrow, on Friday, next week, in 3 days) from today. If no day is said at all, use today.",
+      '- time: 24-hour HH:MM, or "" when no time is said. A bare hour from 1 to 7 with no word for morning means the afternoon (2 means 14:00). 8 to 11 means the morning unless evening or night is said. 12 means noon. Half past is :30, quarter past is :15, quarter to is :45 of the hour before.',
+      "- text: a short title for the task in the child's language, as the child would write it in a diary. Keep names and who or what it is about; leave out the date, the time and filler such as \"I have to go to\". Start with a capital letter. At most 60 characters.",
+      `Example: "στις 2 Ιανουαρίου έχω να πάω στο πάρτι της φίλης μου της Μαρίας ώρα 2" gives {"tasks":[{"date":"${nextDateOf(1, 2)}","time":"14:00","text":"Πάρτι της φίλης μου της Μαρίας"}]}`,
+    ].join("\n");
+  }
+  function aiParse(content) {
+    if (Array.isArray(content)) content = content.map((c) => (c && (c.text || "")) || "").join("");
+    if (typeof content !== "string") return null;
+    const a = content.indexOf("{"), b = content.lastIndexOf("}");
+    let data = null;
+    try { data = JSON.parse(a >= 0 && b > a ? content.slice(a, b + 1) : content); } catch (e) { return null; }
+    const list = Array.isArray(data) ? data : (data && Array.isArray(data.tasks) ? data.tasks : null);
+    if (!list) return null;
+    return list.filter((x) => x && typeof x.text === "string" && x.text.trim() && realDate(x.date))
+      .slice(0, 10)
+      .map((x) => {
+        let time = typeof x.time === "string" ? x.time.trim() : "";
+        if (/^\d:\d{2}$/.test(time)) time = "0" + time;
+        if (!TIME_RE.test(time) || Number(time.slice(0, 2)) > 23 || Number(time.slice(3)) > 59) time = "";
+        const text = x.text.trim().replace(/\s+/g, " ").slice(0, 120);
+        return { date: x.date, time, text: text.charAt(0).toLocaleUpperCase(loc()) + text.slice(1) };
+      });
+  }
+  async function aiAsk(said) {
+    stopDictation();
+    if (!said) { showToast(t("aiSay")); return; }
+    const key = aiKey();
+    if (!key) { showKeyStage(() => aiTalk(false)); return; }
+    $("aiBusyTxt").textContent = t("aiThinking"); $("aiBusyCancel").textContent = t("aiNo");
+    aiStage("busy");
+    const ctl = new AbortController(); aiCtl = ctl;
+    const timer = setTimeout(() => ctl.abort(), 45000);
+    const chosen = aiModel();
+    const models = [chosen].concat(AI_FALLBACKS.filter((m) => m !== chosen));
+    let msg = "aiErr", found = null;
+    try {
+      for (const model of models) {
+        const res = await fetch(AI_URL, {
+          method: "POST", signal: ctl.signal,
+          headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json", "X-Title": "Everyday Highlights" },
+          body: JSON.stringify({ model, max_tokens: 4000, messages: [{ role: "system", content: aiPrompt() }, { role: "user", content: said }] }),
+        });
+        let data = null; try { data = await res.json(); } catch (e) { data = null; }
+        const code = res.ok && data && data.error ? Number(data.error.code) || 500 : res.status;
+        if (res.ok && code === res.status) {
+          found = aiParse(data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content);
+          if (found && model !== chosen) LS.set("aiModel", model);     // remember the name that works
+          msg = found ? "" : "aiErr";
+          break;
+        }
+        const errText = JSON.stringify((data && data.error) || "").toLowerCase();
+        if ((code === 400 || code === 404) && /model/.test(errText)) { msg = "aiModelErr"; continue; }   // try the next name
+        msg = code === 401 || code === 403 ? "aiAuth" : code === 402 ? "aiCredit" : code === 429 ? "aiRate" : "aiErr";
+        break;
+      }
+    } catch (e) {
+      if (aiCtl !== ctl) return;                       // she cancelled
+      msg = ctl.signal.aborted ? "aiSlow" : "aiNet";
+    } finally { clearTimeout(timer); }
+    if (aiCtl !== ctl) return;
+    aiCtl = null;
+    if (msg) { aiTalk(false); $("aiText").value = said; showToast(t(msg)); return; }
+    if (!found.length) { aiTalk(false); $("aiText").value = said; $("aiHint").textContent = t("aiNone"); return; }
+    aiFound = found; aiShowResult();
+  }
+  function aiShowResult() {
+    $("aiTitle").textContent = t("aiFoundTitle");
+    $("aiAdd").textContent = t("aiAdd"); $("aiAgain").textContent = t("aiAgain"); $("aiCancel2").textContent = t("aiNo");
+    const ul = $("aiList"); ul.textContent = "";
+    const fmt = new Intl.DateTimeFormat(loc(), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    aiFound.forEach((x) => {
+      const li = document.createElement("li");
+      const [y, m, d] = x.date.split("-").map(Number);
+      const dt = document.createElement("div"); dt.className = "aidate"; dt.textContent = cap(fmt.format(new Date(y, m - 1, d)));
+      const fields = document.createElement("div"); fields.className = "aifields";
+      const tm = document.createElement("input"); tm.type = "time"; tm.value = x.time; tm.setAttribute("aria-label", t("time"));
+      tm.addEventListener("input", () => { x.time = TIME_RE.test(tm.value) ? tm.value : ""; });
+      const tx = document.createElement("input"); tx.type = "text"; tx.value = x.text; tx.maxLength = 120; tx.setAttribute("aria-label", t("add"));
+      tx.addEventListener("input", () => { x.text = tx.value; });
+      fields.append(tx, tm);
+      const del = document.createElement("button"); del.className = "del"; del.type = "button"; del.textContent = "✕"; del.setAttribute("aria-label", "✕");
+      del.addEventListener("click", () => { aiFound = aiFound.filter((z) => z !== x); if (aiFound.length) aiShowResult(); else aiTalk(false); });
+      li.append(dt, fields, del);
+      ul.appendChild(li);
+    });
+    aiStage("result");
+  }
+  function aiAddAll() {
+    const items = aiFound.filter((x) => x.text.trim() && realDate(x.date));
+    if (!items.length) { closeAi(); return; }
+    const dates = [];
+    items.forEach((x) => {
+      const list = (state.days[x.date] || []).slice();          // add to what is already there, never replace
+      list.push({ id: uid(), text: x.text.trim().slice(0, 120), time: TIME_RE.test(x.time) ? x.time : "", done: false });
+      list.sort((a, b) => (a.time ? 0 : 1) - (b.time ? 0 : 1) || (a.time && b.time ? a.time.localeCompare(b.time) : 0));
+      state.days[x.date] = list;
+      if (!dates.includes(x.date)) dates.push(x.date);
+    });
+    dates.forEach((k) => persistDay(k));
+    aiFound = [];
+    closeAi();
+    const [y, m] = items[0].date.split("-").map(Number);
+    state.year = y; state.month = m - 1;
+    renderCalendar(); markBackupDue();
+    showToast(t("aiAdded"));
+  }
+  function aiSaveKey() {
+    const k = $("aiKeyInput").value.trim(), model = $("aiModelInput").value.trim();
+    if (k && (k.length < 10 || /\s/.test(k))) { showToast(t("aiKeyBad")); return; }
+    if (!k && !aiKey()) { showToast(t("aiKeyBad")); return; }
+    if (k) LS.set("aiKey", k);
+    LS.set("aiModel", /^[\w.\-:/]+$/.test(model) ? model : "");
+    showToast(t("aiKeySaved"));
+    const after = aiAfterKey; aiAfterKey = null;
+    if (after) after(); else closeAi();
+    if (state.view === "look") renderSafePane();
+  }
+  function renderAiSafe() {
+    $("aiSafeLine").textContent = aiKey() ? t("aiSafeOn") + " (" + aiModel() + ")" : t("aiSafeOff");
+    $("aiKeyBtnLbl").textContent = t("aiKeyBtn"); $("aiKeyDelLbl").textContent = t("aiKeyDel");
+    $("aiKeyDel").hidden = !aiKey();
+  }
+  $("aiBtn").addEventListener("click", openAi);
+  $("aiListen").addEventListener("click", aiListen);
+  $("aiGo").addEventListener("click", () => aiAsk($("aiText").value.trim()));
+  $("aiText").addEventListener("input", () => { if (rec) stopDictation(); });
+  $("aiCancel").addEventListener("click", closeAi);
+  $("aiCancel2").addEventListener("click", closeAi);
+  $("aiBusyCancel").addEventListener("click", closeAi);
+  $("aiAgain").addEventListener("click", () => aiTalk(true));
+  $("aiAdd").addEventListener("click", aiAddAll);
+  $("aiKeySave").addEventListener("click", aiSaveKey);
+  $("aiKeyCancel").addEventListener("click", () => { if (aiAfterKey && aiKey()) { const a = aiAfterKey; aiAfterKey = null; a(); } else closeAi(); });
+  $("aiKeyBtn").addEventListener("click", () => showKeyStage(null));
+  $("aiKeyDel").addEventListener("click", () => { LS.set("aiKey", ""); showToast(t("aiKeyGone")); renderAiSafe(); });
   function addTask(focus = true) {
     const task = { id: uid(), text: "", time: "", done: false };
     state.draft.push(task);
@@ -1071,6 +1382,8 @@ main { flex: 1; min-height: 0; display: flex; }
     state.view = v;
     $("calView").hidden = v !== "cal"; $("dayView").hidden = v !== "day"; $("lookView").hidden = v !== "look";
     $("lookBtn").classList.toggle("slot-hidden", v !== "cal");
+    $("aiBtn").hidden = v !== "cal";
+    if (v !== "cal" && !$("aiModal").hidden) closeAi();
     closeLangMenu();
   }
 
@@ -1095,7 +1408,7 @@ main { flex: 1; min-height: 0; display: flex; }
   }
 
   /* ================= language ================= */
-  function renderLangBtn() { $("langBtn").innerHTML = FLAGS[state.settings.lang]; $("langBtn").setAttribute("aria-label", t("lang")); $("lookBtn").setAttribute("aria-label", t("bgs")); }
+  function renderLangBtn() { $("langBtn").innerHTML = FLAGS[state.settings.lang]; $("langBtn").setAttribute("aria-label", t("lang")); $("lookBtn").setAttribute("aria-label", t("bgs")); $("aiBtn").setAttribute("aria-label", t("aiBtn")); }
   function openLangMenu() {
     const menu = $("langMenu"); menu.textContent = "";
     Object.keys(LANGS).forEach((k) => {
@@ -1171,6 +1484,7 @@ main { flex: 1; min-height: 0; display: flex; }
     $("safeIntro").textContent = t("safeIntro");
     $("shareLbl").textContent = t("share"); $("downloadLbl").textContent = t("download");
     $("restoreIntro").textContent = t("restoreIntro"); $("restoreLbl").textContent = t("restore");
+    renderAiSafe();
     const last = LS.get("lastBackup", null);
     $("safeLast").textContent = last ? t("lastOn") + new Intl.DateTimeFormat(loc(), { day: "numeric", month: "long", year: "numeric" }).format(new Date(last)) : t("lastNever");
     $("shareBtn").hidden = !canShareFile();
@@ -1316,7 +1630,7 @@ main { flex: 1; min-height: 0; display: flex; }
     const p = $("preview"); p.textContent = "";
     const d = new Date();
     p.append(monthNameOf(d) + "  1 2 3 ");
-    const red = document.createElement("span"); red.className = "red"; red.textContent = "4"; p.append(red, " 5");
+    const busy = document.createElement("span"); busy.className = "busy"; busy.textContent = "4"; p.append(busy, " 5");
   }
   function renderColorPane() {
     $("readyH").textContent = t("ready"); $("wheelH").textContent = t("wheel");
@@ -1343,8 +1657,9 @@ main { flex: 1; min-height: 0; display: flex; }
   window.addEventListener("hashchange", route);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !$("confirm").hidden) { $("confirm").hidden = true; return; }
+    if (e.key === "Escape" && !$("aiModal").hidden) { closeAi(); return; }
     if (e.key === "Escape") { if (!$("dialog").hidden) $("dlgCancel").click(); else closeLangMenu(); }
-    if (state.view === "cal" && $("dialog").hidden && document.activeElement.tagName !== "INPUT") {
+    if (state.view === "cal" && $("dialog").hidden && $("aiModal").hidden && document.activeElement.tagName !== "INPUT") {
       if (e.key === "ArrowLeft" && e.altKey) shiftMonth(-1);
       if (e.key === "ArrowRight" && e.altKey) shiftMonth(1);
     }

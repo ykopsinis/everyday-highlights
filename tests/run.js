@@ -147,7 +147,7 @@ function serve() {
     await page.click("#dayBack");
     check("unsaved changes prompt appears", await page.isVisible("#dialog"));
     await page.click("#dlgSave"); await page.waitForTimeout(200);
-    check("saving from the prompt marks the day red", await page.locator(".day.has-tasks").count() === 1);
+    check("saving from the prompt marks the day as busy", await page.locator(".day.has-tasks").count() === 1);
     const before = await page.textContent("#monthTitle");
     await page.click("#nextBtn");
     check("next month arrow works", (await page.textContent("#monthTitle")) !== before);
@@ -237,6 +237,95 @@ function serve() {
     check("mic stops listening after speech", !(await page.locator(".mic.listening").count()));
     await page.click("#saveBtn"); await page.waitForTimeout(200);
     check("dictated task is saved", (await ls(page)).eh_days.includes("Μάθημα πιάνου"));
+    await ctx.close();
+  }
+
+  // 13. AI microphone: key typed on the device, OpenRouter answer stubbed, task added to the right day.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 800, height: 1280 }, timezoneId: "Europe/Athens", serviceWorkers: "block", acceptDownloads: true });
+    await ctx.addInitScript(() => {
+      window.SpeechRecognition = window.webkitSpeechRecognition = class {
+        start() {
+          setTimeout(() => this.onresult && this.onresult({ results: [[{ transcript: "στις 2 Ιανουαρίου έχω να πάω στο πάρτι της φίλης μου της Μαρίας ώρα 2" }]] }), 30);
+          setTimeout(() => this.onend && this.onend(), 60);
+        }
+        stop() { setTimeout(() => this.onend && this.onend(), 0); }
+      };
+    });
+    const page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(e.message));
+    const calls = [];
+    let reply = { status: 200, body: { choices: [{ message: { content: '```json\n{"tasks":[{"date":"2030-01-02","time":"14:00","text":"πάρτι της φίλης μου της Μαρίας"}]}\n```' } }] } };
+    await page.route("https://openrouter.ai/**", async (route) => {
+      const req = route.request();
+      calls.push({ auth: req.headers()["authorization"], body: JSON.parse(req.postData() || "{}") });
+      await route.fulfill({ status: reply.status, contentType: "application/json", body: typeof reply.body === "string" ? reply.body : JSON.stringify(reply.body) });
+    });
+    await page.goto(URL); await page.evaluate(() => localStorage.clear()); await page.reload();
+    await page.evaluate(() => { location.hash = "day-2030-01-02"; });
+    await page.fill(".ttext >> nth=0", "Πιάνο"); await page.click("#saveBtn"); await page.waitForTimeout(200);
+
+    check("AI mic shown on the home screen", await page.isVisible("#aiBtn"));
+    await page.click("#aiBtn");
+    check("AI mic without a key asks for the key first", await page.isVisible("#aiKeyInput"));
+    check("no request sent without a key", calls.length === 0);
+    await page.fill("#aiKeyInput", "sk-or-v1-test-key-123456");
+    await page.click("#aiKeySave");
+    await page.waitForSelector("#aiResultStage:not([hidden])", { timeout: 5000 }).catch(() => {});
+    check("speech goes to OpenRouter by itself", calls.length === 1);
+    const c = calls[0] || { body: {} };
+    check("request carries the key and the model", c.auth === "Bearer sk-or-v1-test-key-123456" && c.body.model === "anthropic/claude-opus-5.5", c.auth + " " + c.body.model);
+    const msgs = JSON.stringify(c.body.messages || []);
+    check("request has today's date and the spoken sentence", msgs.includes(await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })) && msgs.includes("πάρτι της φίλης μου της Μαρίας ώρα 2"));
+    check("no temperature in the request", !("temperature" in c.body));
+    check("confirmation card shows the date and time", (await page.textContent("#aiList")).includes("2030") && (await page.inputValue("#aiList input[type=time]")) === "14:00");
+    await page.click("#aiAdd"); await page.waitForTimeout(250);
+    const days = JSON.parse((await ls(page)).eh_days);
+    const jan2 = days["2030-01-02"] || [];
+    check("AI task added to 2 January with its time, old task kept", jan2.length === 2 && jan2[0].time === "14:00" && jan2[0].text === "Πάρτι της φίλης μου της Μαρίας" && jan2[1].text === "Πιάνο", JSON.stringify(jan2));
+    check("calendar jumps to January 2030", (await page.textContent("#monthTitle")).includes("2030"));
+
+    // errors: bad JSON, wrong key, cancel -> nothing saved
+    const before = (await ls(page)).eh_days;
+    for (const [name, r] of [["bad answer", { status: 200, body: { choices: [{ message: { content: "Sorry, I can't." } }] } }], ["wrong key", { status: 401, body: { error: { code: 401, message: "No auth" } } }]]) {
+      reply = r;
+      await page.click("#aiBtn"); await page.waitForTimeout(400);
+      check(`AI ${name}: back to talking, nothing saved`, await page.isVisible("#aiTalkStage") && (await ls(page)).eh_days === before);
+      await page.click("#aiCancel");
+    }
+    reply = { status: 200, body: { choices: [{ message: { content: '{"tasks":[{"date":"2030-01-05","time":"","text":"Κάτι"}]}' } }] } };
+    await page.click("#aiBtn"); await page.waitForSelector("#aiResultStage:not([hidden])", { timeout: 5000 }).catch(() => {});
+    await page.click("#aiCancel2"); await page.waitForTimeout(200);
+    check("AI cancel saves nothing", (await ls(page)).eh_days === before && await page.isHidden("#aiModal"));
+
+    // the key never leaves the device: not in the backup file, not in the device copies
+    await page.waitForTimeout(900);
+    await page.click("#lookBtn"); await page.click("#tabSafe");
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#downloadBtn")]);
+    const file = fs.readFileSync(await dl.path(), "utf8");
+    check("backup file has the tasks but not the AI key", file.includes("Μαρίας") && !file.includes("sk-or-v1-test"));
+    const idb = await page.evaluate(() => new Promise((res) => {
+      const rq = indexedDB.open("everyday-highlights-safe");
+      rq.onsuccess = () => { const tx = rq.result.transaction("kv").objectStore("kv").getAll(); tx.onsuccess = () => res(JSON.stringify(tx.result)); };
+      rq.onerror = () => res("");
+    }));
+    check("device copies do not hold the AI key", idb.includes("Μαρίας") && !idb.includes("sk-or-v1-test"));
+    check("AI key status shown in Backup tab", (await page.textContent("#aiSafeLine")).includes("✓"));
+    await page.click("#aiKeyDel");
+    check("AI key can be deleted", JSON.parse((await ls(page)).eh_aiKey) === "");
+    await ctx.close();
+  }
+
+  // 14. Days with tasks: a darker shade of the letter colour, not red.
+  {
+    const { ctx, page } = await fresh();
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem("eh_settings", JSON.stringify({ bg: "d-roses", ink: "#b07cd8", lang: "el" })); });
+    await page.reload();
+    await addTask(page, 10, "Χορός");
+    const [ink, busy] = await page.evaluate(() => [getComputedStyle(document.querySelector(".day:not(.has-tasks)")).color, getComputedStyle(document.querySelector(".day.has-tasks")).color]);
+    const hsl = (rgb) => { const [r, g, b] = rgb.match(/\d+/g).map((v) => v / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0; const d = mx - mn;
+      if (d) { h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, l * 100]; };
+    const [hi, li] = hsl(ink), [hb, lb] = hsl(busy);
+    check("lilac letters: task days are dark purple", lb < li - 20 && Math.abs(hb - hi) < 15 && hb > 250 && hb < 300, `${ink} -> ${busy}`);
     await ctx.close();
   }
 
