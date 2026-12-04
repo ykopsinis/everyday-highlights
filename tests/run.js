@@ -210,6 +210,36 @@ function serve() {
     await ctx.close();
   }
 
+  // 12. Voice typing (stubbed recogniser: headless Chromium has no speech service) and no placeholder text.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 800, height: 1280 }, serviceWorkers: "block" });
+    await ctx.addInitScript(() => {
+      window.__micLang = null;
+      window.SpeechRecognition = window.webkitSpeechRecognition = class {
+        start() {
+          window.__micLang = this.lang;
+          // Android Chrome style: an interim result, then the final one repeating earlier text
+          setTimeout(() => this.onresult && this.onresult({ results: [[{ transcript: "μάθημα" }]] }), 30);
+          setTimeout(() => this.onresult && this.onresult({ results: [[{ transcript: "μάθημα πιάνου" }]] }), 60);
+          setTimeout(() => this.onend && this.onend(), 90);
+        }
+        stop() { setTimeout(() => this.onend && this.onend(), 0); }
+      };
+    });
+    const page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(URL); await page.evaluate(() => localStorage.clear()); await page.reload();
+    await page.locator(".day", { hasText: /^11$/ }).first().click();
+    check("no example text in the task field", (await page.getAttribute(".ttext >> nth=0", "placeholder")) == null);
+    check("microphone button shown", await page.isVisible(".mic >> nth=0"));
+    await page.click(".mic >> nth=0"); await page.waitForTimeout(250);
+    check("voice typing fills the task", (await page.inputValue(".ttext >> nth=0")) === "Μάθημα πιάνου", await page.inputValue(".ttext >> nth=0"));
+    check("voice typing uses the app language", (await page.evaluate(() => window.__micLang)) === "el-GR");
+    check("mic stops listening after speech", !(await page.locator(".mic.listening").count()));
+    await page.click("#saveBtn"); await page.waitForTimeout(200);
+    check("dictated task is saved", (await ls(page)).eh_days.includes("Μάθημα πιάνου"));
+    await ctx.close();
+  }
+
   check("no page errors", errors.length === 0, errors.join(" | "));
   await browser.close(); srv.close();
   console.log(failures ? `\n${failures} check(s) failed — do not push.` : "\nAll checks passed.");

@@ -30,7 +30,7 @@
 :root {
   --ink: #d63fa0;            /* the girl's chosen colour for ALL letters and numbers */
   --ink-glow: none;          /* outline added automatically for very light colours */
-  --task-red: #e3120b;       /* days that still have tasks */
+  --task-red: #e8000b;       /* days that still have tasks: strong, saturated red */
   --rose: #ff5fa8;           /* today ring */
   --rose-soft: #ffe1ef;
   --panel: rgba(255, 255, 255, 0.84);
@@ -157,9 +157,17 @@ main { flex: 1; min-height: 0; display: flex; }
 .day:active { transform: scale(0.94); }
 .day .num { display: grid; place-items: center; width: 1.9em; height: 1.9em; border-radius: 50%; }
 .day.today .num { box-shadow: 0 0 0 4px var(--rose); background: rgba(255, 95, 168, 0.12); }
-.day.has-tasks { color: var(--task-red); text-shadow: none; font-weight: 700; }
+.day.has-tasks { color: var(--task-red); text-shadow: none; font-weight: 700; -webkit-text-stroke: 0.045em var(--task-red); }
 .day.has-tasks .num { font-weight: 700; }
 .blank { visibility: hidden; }
+/* Home screen: a smaller calendar so more of the background shows. --cal-max is the one size to tune. */
+#calView {
+  --cal-max: 640px;
+  flex: 0 1 auto; align-self: center; max-width: none;
+  width: min(var(--cal-max), 100%, max(360px, calc((100dvh - 250px) * 0.86)));
+}
+#calView .grid { flex: none; container-type: inline-size; grid-auto-rows: auto; }
+#calView .day { aspect-ratio: 1 / 1; min-height: 44px; font-size: clamp(16px, 5.2cqi, 34px); }
 
 /* day screen */
 .daybar { display: flex; align-items: center; gap: 14px; }
@@ -167,7 +175,7 @@ main { flex: 1; min-height: 0; display: flex; }
 .daybar .sub { font-weight: 700; font-size: 17px; opacity: .8; margin-top: 4px; }
 .tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; flex: 1; min-height: 0; padding-right: 2px; }
 .task {
-  display: grid; grid-template-columns: 48px auto minmax(0, 1fr) 46px; align-items: center; gap: 10px;
+  display: grid; grid-template-columns: 48px auto minmax(0, 1fr) 46px 46px; align-items: center; gap: 10px;
   background: rgba(255,255,255,.78); border-radius: 18px; padding: 8px 8px 8px 10px; border: 2px solid var(--line);
 }
 .check { position: relative; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
@@ -200,6 +208,15 @@ main { flex: 1; min-height: 0; display: flex; }
   color: var(--ink); text-shadow: var(--ink-glow);
 }
 .del:active { transform: scale(.9); }
+.mic {
+  width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; padding: 0;
+  display: grid; place-items: center; color: var(--ink);
+}
+.mic svg { width: 22px; height: 22px; }
+.mic:active { transform: scale(.9); }
+.mic.listening { background: var(--ink); color: #fff; animation: micpulse 1.1s ease-in-out infinite; }
+@keyframes micpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 95, 168, .55); } 50% { box-shadow: 0 0 0 10px rgba(255, 95, 168, 0); } }
+.task.no-mic { grid-template-columns: 48px auto minmax(0, 1fr) 46px; }
 .dayactions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
 .btn {
   border: 0; border-radius: 999px; padding: 14px 26px; font-weight: 800; font-size: 18px;
@@ -280,10 +297,11 @@ main { flex: 1; min-height: 0; display: flex; }
 .localnote { text-align: center; font-size: 13px; font-weight: 700; opacity: .7; margin: 0; }
 
 @media (max-width: 560px) {
-  .task { grid-template-columns: 44px minmax(0, 1fr) 42px; }
+  .task, .task.no-mic { grid-template-columns: 44px minmax(0, 1fr) 44px 42px; }
   .timewrap { grid-column: 2; grid-row: 2; }
   .ttext { grid-column: 2; grid-row: 1; }
-  .del { grid-column: 3; grid-row: 1; }
+  .mic { grid-column: 3; grid-row: 1; }
+  .del { grid-column: 4; grid-row: 1; }
   .arrow { width: 46px; height: 46px; }
   .day { border-radius: 12px; }
 }
@@ -295,7 +313,7 @@ main { flex: 1; min-height: 0; display: flex; }
   .iconbtn { width: 46px; height: 46px; }
   .brand svg { width: 32px; height: 32px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .mic.listening { animation: none; } }
 </style>
 </head>
 <body>
@@ -451,7 +469,8 @@ main { flex: 1; min-height: 0; display: flex; }
     es: { locale: "es-ES", name: "Español" },
   };
   const T = {
-    el: { add: "Νέο καθήκον", save: "Αποθήκευση", ph: "π.χ. Τένις", time: "ώρα", tabBg: "Φόντα", tabColor: "Χρώμα γραμμάτων",
+    el: { mic: "Πες το καθήκον με τη φωνή σου", micDenied: "Για να γράφει με τη φωνή σου, πρέπει να επιτρέψεις το μικρόφωνο.", micNoSpeech: "Δεν άκουσα τίποτα. Πάτα το μικρόφωνο και μίλα.", micNet: "Για το μικρόφωνο χρειάζεται ίντερνετ.", micLang: "Το μικρόφωνο δεν ξέρει αυτή τη γλώσσα σε αυτό το τάμπλετ.", micErr: "Το μικρόφωνο δεν δούλεψε. Δοκίμασε ξανά.",
+      add: "Νέο καθήκον", save: "Αποθήκευση", ph: "π.χ. Τένις", time: "ώρα", tabBg: "Φόντα", tabColor: "Χρώμα γραμμάτων",
       own: "Βάλε δική σου φωτογραφία", mine: "Η φωτογραφία μου", drawn: "Ζωγραφιστά", photos: "Φωτογραφίες", ready: "Διάλεξε χρώμα", wheel: "Όλα τα χρώματα",
       darker: "πιο σκούρο", lighter: "πιο ανοιχτό", red: "Το κόκκινο δεν υπάρχει, γιατί είναι για τις μέρες που έχουν καθήκοντα.",
       ask: "Θέλεις να αποθηκεύσεις;", yes: "Ναι, αποθήκευση", no: "Όχι, χωρίς αποθήκευση", cancel: "Συνέχισε να γράφεις",
@@ -462,7 +481,8 @@ main { flex: 1; min-height: 0; display: flex; }
       beforeWord: "πριν την επαναφορά",
       recovered: "Τα καθήκοντά σου είχαν σβηστεί από το τάμπλετ και γύρισαν πίσω από το αυτόματο αντίγραφο!", autoIntro: "Αυτόματα αντίγραφα: η εφαρμογή κρατάει μόνη της ένα αντίγραφο κάθε μέρα μέσα στο τάμπλετ.", autoNone: "Δεν υπάρχει ακόμα αυτόματο αντίγραφο. Θα φτιαχτεί από αύριο.", autoRestore: "Φέρε πίσω", tasksWord: "καθήκοντα", persistYes: "✓ Ο Chrome φυλάει τα δεδομένα της εφαρμογής και δεν θα τα σβήσει μόνος του.", persistNo: "Ο Chrome μπορεί να σβήσει τα δεδομένα αν γεμίσει ο χώρος. Βάλε την εφαρμογή στην αρχική οθόνη και κράτα αντίγραφα.",
       tabSafe: "Αντίγραφο", safeIntro: "Κράτα ένα αντίγραφο με όλα σου τα καθήκοντα, για να μη χαθούν ποτέ. Καλό είναι να το κάνεις κάθε εβδομάδα.", share: "Στείλε αντίγραφο", download: "Αποθήκευσε αντίγραφο στο τάμπλετ", lastNever: "Δεν έχεις κρατήσει ακόμα αντίγραφο.", lastOn: "Τελευταίο αντίγραφο: ", restoreIntro: "Αν χάθηκαν τα καθήκοντά σου, διάλεξε ένα αντίγραφο για να γυρίσουν πίσω.", restore: "Φέρε πίσω από αντίγραφο", restoreQ: "Να γυρίσουν τα καθήκοντα από αυτό το αντίγραφο; Ό,τι υπάρχει τώρα θα αντικατασταθεί.", restoreYes: "Ναι, φέρ' τα πίσω", restoreNo: "Όχι", restored: "Τα καθήκοντα γύρισαν πίσω!", badFile: "Αυτό το αρχείο δεν είναι αντίγραφο του Everyday Highlights.", backedUp: "Το αντίγραφο έγινε!", remind: "Καιρός για αντίγραφο ασφαλείας! Πάτα τον πίνακα πάνω δεξιά και μετά «Αντίγραφο»." },
-    en: { add: "New task", save: "Save", ph: "e.g. Tennis", time: "time", tabBg: "Backgrounds", tabColor: "Letter colour",
+    en: { mic: "Say the task out loud", micDenied: "To type with your voice, allow the microphone.", micNoSpeech: "I didn't hear anything. Tap the microphone and speak.", micNet: "The microphone needs the internet.", micLang: "The microphone doesn't know this language on this tablet.", micErr: "The microphone didn't work. Try again.",
+      add: "New task", save: "Save", ph: "e.g. Tennis", time: "time", tabBg: "Backgrounds", tabColor: "Letter colour",
       own: "Use your own photo", mine: "My photo", drawn: "Drawings", photos: "Photos", ready: "Ready colours", wheel: "All the colours",
       darker: "darker", lighter: "lighter", red: "There is no red, because red is for the days that have tasks.",
       ask: "Do you want to save?", yes: "Yes, save", no: "No, don't save", cancel: "Keep writing",
@@ -473,7 +493,8 @@ main { flex: 1; min-height: 0; display: flex; }
       beforeWord: "before a restore",
       recovered: "Your tasks had been erased from the tablet and came back from the automatic copy!", autoIntro: "Automatic copies: the app keeps a copy every day on this tablet by itself.", autoNone: "No automatic copy yet. The first one is made tomorrow.", autoRestore: "Bring back", tasksWord: "tasks", persistYes: "✓ Chrome protects the app's data and won't erase it by itself.", persistNo: "Chrome may erase the data if the tablet runs out of space. Add the app to the home screen and keep backups.",
       tabSafe: "Backup", safeIntro: "Keep a copy of all your tasks so they are never lost. It's good to do it every week.", share: "Send a backup", download: "Save a backup on the tablet", lastNever: "You haven't made a backup yet.", lastOn: "Last backup: ", restoreIntro: "If your tasks were lost, choose a backup to bring them back.", restore: "Bring back from a backup", restoreQ: "Bring back the tasks from this backup? What is here now will be replaced.", restoreYes: "Yes, bring them back", restoreNo: "No", restored: "Your tasks are back!", badFile: "This file is not an Everyday Highlights backup.", backedUp: "Backup done!", remind: "Time for a backup! Tap the picture at the top right, then “Backup”." },
-    fr: { add: "Nouvelle tâche", save: "Enregistrer", ph: "ex. Tennis", time: "heure", tabBg: "Fonds", tabColor: "Couleur des lettres",
+    fr: { mic: "Dis la tâche à voix haute", micDenied: "Pour écrire avec ta voix, autorise le micro.", micNoSpeech: "Je n'ai rien entendu. Touche le micro et parle.", micNet: "Le micro a besoin d'internet.", micLang: "Le micro ne connaît pas cette langue sur cette tablette.", micErr: "Le micro n'a pas marché. Réessaie.",
+      add: "Nouvelle tâche", save: "Enregistrer", ph: "ex. Tennis", time: "heure", tabBg: "Fonds", tabColor: "Couleur des lettres",
       own: "Mets ta propre photo", mine: "Ma photo", drawn: "Dessins", photos: "Photos", ready: "Couleurs prêtes", wheel: "Toutes les couleurs",
       darker: "plus foncé", lighter: "plus clair", red: "Il n'y a pas de rouge, car le rouge est pour les jours qui ont des tâches.",
       ask: "Tu veux enregistrer ?", yes: "Oui, enregistrer", no: "Non, ne pas enregistrer", cancel: "Continuer à écrire",
@@ -484,7 +505,8 @@ main { flex: 1; min-height: 0; display: flex; }
       beforeWord: "avant une récupération",
       recovered: "Tes tâches avaient été effacées de la tablette et sont revenues grâce à la copie automatique !", autoIntro: "Copies automatiques : l'appli garde toute seule une copie chaque jour sur cette tablette.", autoNone: "Pas encore de copie automatique. La première sera faite demain.", autoRestore: "Récupérer", tasksWord: "tâches", persistYes: "✓ Chrome protège les données de l'appli et ne les effacera pas tout seul.", persistNo: "Chrome peut effacer les données si la tablette manque de place. Ajoute l'appli à l'écran d'accueil et garde des copies.",
       tabSafe: "Sauvegarde", safeIntro: "Garde une copie de toutes tes tâches pour ne jamais les perdre. C'est bien de le faire chaque semaine.", share: "Envoyer une copie", download: "Enregistrer une copie sur la tablette", lastNever: "Tu n'as pas encore fait de copie.", lastOn: "Dernière copie : ", restoreIntro: "Si tes tâches ont disparu, choisis une copie pour les récupérer.", restore: "Récupérer une copie", restoreQ: "Récupérer les tâches de cette copie ? Ce qui est là maintenant sera remplacé.", restoreYes: "Oui, récupérer", restoreNo: "Non", restored: "Tes tâches sont revenues !", badFile: "Ce fichier n'est pas une copie d'Everyday Highlights.", backedUp: "Copie faite !", remind: "C'est l'heure d'une sauvegarde ! Touche le tableau en haut à droite, puis « Sauvegarde »." },
-    de: { add: "Neue Aufgabe", save: "Speichern", ph: "z. B. Tennis", time: "Uhrzeit", tabBg: "Hintergründe", tabColor: "Schriftfarbe",
+    de: { mic: "Sag die Aufgabe laut", micDenied: "Um mit deiner Stimme zu schreiben, erlaube das Mikrofon.", micNoSpeech: "Ich habe nichts gehört. Tippe aufs Mikrofon und sprich.", micNet: "Das Mikrofon braucht Internet.", micLang: "Das Mikrofon kennt diese Sprache auf diesem Tablet nicht.", micErr: "Das Mikrofon hat nicht geklappt. Versuch es nochmal.",
+      add: "Neue Aufgabe", save: "Speichern", ph: "z. B. Tennis", time: "Uhrzeit", tabBg: "Hintergründe", tabColor: "Schriftfarbe",
       own: "Eigenes Foto nehmen", mine: "Mein Foto", drawn: "Gemalt", photos: "Fotos", ready: "Fertige Farben", wheel: "Alle Farben",
       darker: "dunkler", lighter: "heller", red: "Rot gibt es nicht, weil Rot für die Tage mit Aufgaben ist.",
       ask: "Möchtest du speichern?", yes: "Ja, speichern", no: "Nein, nicht speichern", cancel: "Weiterschreiben",
@@ -495,7 +517,8 @@ main { flex: 1; min-height: 0; display: flex; }
       beforeWord: "vor dem Zurückholen",
       recovered: "Deine Aufgaben waren vom Tablet gelöscht und sind aus der automatischen Kopie zurück!", autoIntro: "Automatische Kopien: Die App speichert jeden Tag selbst eine Kopie auf diesem Tablet.", autoNone: "Noch keine automatische Kopie. Die erste entsteht morgen.", autoRestore: "Zurückholen", tasksWord: "Aufgaben", persistYes: "✓ Chrome schützt die Daten der App und löscht sie nicht von selbst.", persistNo: "Chrome kann die Daten löschen, wenn das Tablet voll ist. Leg die App auf den Startbildschirm und mach Kopien.",
       tabSafe: "Sicherung", safeIntro: "Bewahre eine Kopie aller Aufgaben auf, damit sie nie verloren gehen. Am besten jede Woche.", share: "Kopie senden", download: "Kopie auf dem Tablet speichern", lastNever: "Du hast noch keine Kopie gemacht.", lastOn: "Letzte Kopie: ", restoreIntro: "Wenn deine Aufgaben weg sind, wähle eine Kopie, um sie zurückzuholen.", restore: "Aus einer Kopie zurückholen", restoreQ: "Aufgaben aus dieser Kopie zurückholen? Was jetzt da ist, wird ersetzt.", restoreYes: "Ja, zurückholen", restoreNo: "Nein", restored: "Deine Aufgaben sind zurück!", badFile: "Diese Datei ist keine Everyday-Highlights-Kopie.", backedUp: "Kopie gemacht!", remind: "Zeit für eine Sicherung! Tippe oben rechts auf das Bild und dann auf „Sicherung“." },
-    es: { add: "Nueva tarea", save: "Guardar", ph: "p. ej. Tenis", time: "hora", tabBg: "Fondos", tabColor: "Color de letras",
+    es: { mic: "Di la tarea en voz alta", micDenied: "Para escribir con tu voz, permite el micrófono.", micNoSpeech: "No he oído nada. Toca el micrófono y habla.", micNet: "El micrófono necesita internet.", micLang: "El micrófono no conoce este idioma en esta tableta.", micErr: "El micrófono no ha funcionado. Inténtalo otra vez.",
+      add: "Nueva tarea", save: "Guardar", ph: "p. ej. Tenis", time: "hora", tabBg: "Fondos", tabColor: "Color de letras",
       own: "Pon tu propia foto", mine: "Mi foto", drawn: "Dibujos", photos: "Fotos", ready: "Colores listos", wheel: "Todos los colores",
       darker: "más oscuro", lighter: "más claro", red: "No hay rojo, porque el rojo es para los días que tienen tareas.",
       ask: "¿Quieres guardar?", yes: "Sí, guardar", no: "No, sin guardar", cancel: "Seguir escribiendo",
@@ -868,7 +891,6 @@ main { flex: 1; min-height: 0; display: flex; }
     const lead = (first.getDay() + 6) % 7;
     const count = new Date(state.year, state.month + 1, 0).getDate();
     const weeks = Math.ceil((lead + count) / 7);
-    grid.style.gridTemplateRows = `repeat(${weeks}, minmax(0, 1fr))`;
     const tk = todayKey();
     const fmtLong = new Intl.DateTimeFormat(L, { weekday: "long", day: "numeric", month: "long" });
     for (let i = 0; i < lead; i++) { const b = document.createElement("div"); b.className = "blank"; grid.appendChild(b); }
@@ -923,7 +945,7 @@ main { flex: 1; min-height: 0; display: flex; }
     const li = document.createElement("li"); li.className = "task" + (task.done ? " done" : "");
     const lab = document.createElement("label"); lab.className = "check";
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!task.done; cb.id = "cb-" + task.id;
-    cb.setAttribute("aria-label", task.text || t("ph"));
+    cb.setAttribute("aria-label", task.text || t("add"));
     const box = document.createElement("span"); box.className = "box"; box.innerHTML = CHECK_SVG;
     lab.append(cb, box);
     cb.addEventListener("change", () => { task.done = cb.checked; li.classList.toggle("done", task.done); });
@@ -934,20 +956,75 @@ main { flex: 1; min-height: 0; display: flex; }
     ti.addEventListener("input", () => { task.time = ti.value; });
     tw.append(tl, ti);
 
-    const tx = document.createElement("input"); tx.type = "text"; tx.className = "ttext"; tx.value = task.text; tx.placeholder = t("ph"); tx.id = "tx-" + task.id;
+    const tx = document.createElement("input"); tx.type = "text"; tx.className = "ttext"; tx.value = task.text; tx.id = "tx-" + task.id;
+    tx.setAttribute("aria-label", t("add"));
     tx.maxLength = 120; tx.autocomplete = "off";
     tx.addEventListener("input", () => { task.text = tx.value; });
     tx.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addTask(); } });
 
     const del = document.createElement("button"); del.className = "del"; del.textContent = "✕"; del.setAttribute("aria-label", t("remove"));
     del.addEventListener("click", () => {
+      stopDictation();
       state.draft = state.draft.filter(x => x !== task);
       li.remove();
       if (!state.draft.length) addTask(false);
     });
-    li.append(lab, tw, tx, del);
+    if (SpeechRec) {
+      const mic = document.createElement("button"); mic.className = "mic"; mic.type = "button";
+      mic.innerHTML = MIC_SVG; mic.setAttribute("aria-label", t("mic"));
+      mic.addEventListener("click", () => dictate(tx, task, mic));
+      li.append(lab, tw, tx, mic, del);
+    } else {
+      li.classList.add("no-mic");
+      li.append(lab, tw, tx, del);
+    }
     return li;
   }
+
+  /* ================= voice typing (Web Speech API) ================= */
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  const MIC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  let rec = null, recBtn = null, recTimer = null;
+  function stopDictation() {
+    clearTimeout(recTimer);
+    if (rec) { const r = rec; rec = null; try { r.stop(); } catch (e) { /* ignore */ } }
+    if (recBtn) { recBtn.classList.remove("listening"); recBtn = null; }
+  }
+  function dictate(tx, task, btn) {
+    const same = recBtn === btn;
+    stopDictation();
+    if (same) return;                               // second tap on the same mic: stop
+    let r;
+    try { r = new SpeechRec(); } catch (e) { showToast(t("micErr")); return; }
+    rec = r; recBtn = btn;
+    r.lang = loc(); r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    const base = tx.value.trim();
+    r.onresult = (e) => {
+      if (rec !== r) return;
+      // rebuild from ALL results every time (Android Chrome can repeat them), never append pieces
+      let said = "";
+      for (let i = 0; i < e.results.length; i++) said += e.results[i][0].transcript + " ";
+      said = said.replace(/\s+/g, " ").trim();
+      if (!said) return;
+      if (!base) said = said.charAt(0).toLocaleUpperCase(loc()) + said.slice(1);
+      tx.value = ((base ? base + " " : "") + said).slice(0, 120);
+      task.text = tx.value;
+      cbLabel(tx);
+    };
+    r.onerror = (e) => {
+      const code = e && e.error;
+      if (code === "aborted") return;
+      const msg = { "not-allowed": "micDenied", "service-not-allowed": "micDenied", "audio-capture": "micDenied",
+        "no-speech": "micNoSpeech", "network": "micNet", "language-not-supported": "micLang" }[code] || "micErr";
+      showToast(t(msg));
+    };
+    r.onend = () => { if (rec === r) stopDictation(); };
+    btn.classList.add("listening");
+    recTimer = setTimeout(stopDictation, 15000);     // never stay stuck "listening"
+    try { r.start(); } catch (e) { stopDictation(); showToast(t("micErr")); }
+  }
+  function cbLabel(tx) { const cb = tx.parentElement && tx.parentElement.querySelector(".check input"); if (cb) cb.setAttribute("aria-label", tx.value || t("add")); }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopDictation(); });
   function addTask(focus = true) {
     const task = { id: uid(), text: "", time: "", done: false };
     state.draft.push(task);
@@ -955,6 +1032,7 @@ main { flex: 1; min-height: 0; display: flex; }
     if (focus) { const inp = row.querySelector(".ttext"); inp.focus(); row.scrollIntoView({ block: "nearest" }); }
   }
   function saveDraft() {
+    stopDictation();
     const date = state.draftDate; if (!date) return;
     const clean = state.draft.filter(x => x.text.trim()).map(x => ({ id: x.id, text: x.text.trim(), time: x.time || "", done: !!x.done }));
     clean.sort((a, b) => (a.time ? 0 : 1) - (b.time ? 0 : 1) || (a.time || "").localeCompare(b.time || ""));
@@ -974,6 +1052,7 @@ main { flex: 1; min-height: 0; display: flex; }
     else if (location.hash) { location.hash = ""; }
   }
   function leaveDay() {
+    stopDictation();
     if (isDirty()) askSave(() => goHome(), () => goHome(), null);
     else { discardDraft(); goHome(); }
   }
@@ -999,6 +1078,7 @@ main { flex: 1; min-height: 0; display: flex; }
     show("cal"); renderCalendar();
   }
   function show(v) {
+    stopDictation();
     state.view = v;
     $("calView").hidden = v !== "cal"; $("dayView").hidden = v !== "day"; $("lookView").hidden = v !== "look";
     $("lookBtn").classList.toggle("slot-hidden", v !== "cal");
