@@ -255,8 +255,16 @@ function serve() {
     const page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(e.message));
     const calls = [];
     let reply = { status: 200, body: { choices: [{ message: { content: '```json\n{"tasks":[{"date":"2030-01-02","time":"14:00","text":"πάρτι της φίλης μου της Μαρίας"}]}\n```' } }] } };
+    const MODELS = { data: [
+      { id: "anthropic/claude-haiku-5.5", name: "Anthropic: Claude Haiku 5.5", created: 3, pricing: { prompt: "0.0000001", completion: "0.0000005" }, architecture: { output_modalities: ["text"] } },
+      { id: "google/gemini-9-test", name: "Google: Gemini 9 Test", created: 5, pricing: { prompt: "0.000001", completion: "0.000002" }, architecture: { output_modalities: ["text"] } },
+      { id: "google/gemini-9-image", name: "Google: Gemini 9 Image", created: 4, pricing: { prompt: "0.000001", completion: "0.000002" }, architecture: { output_modalities: ["image", "text"] } },
+      { id: "openai/gpt-9-luna", name: "OpenAI: GPT-9 Luna", created: 6, pricing: { prompt: "0.0000001", completion: "0.0000005" }, architecture: { output_modalities: ["text"] } },
+      { id: "meta/llama-9", name: "Meta: Llama 9", created: 7, pricing: { prompt: "0", completion: "0" }, architecture: { output_modalities: ["text"] } },
+    ] };
     await page.route("https://openrouter.ai/**", async (route) => {
       const req = route.request();
+      if (req.url().endsWith("/api/v1/models")) { await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(MODELS) }); return; }
       calls.push({ auth: req.headers()["authorization"], body: JSON.parse(req.postData() || "{}") });
       await route.fulfill({ status: reply.status, contentType: "application/json", body: typeof reply.body === "string" ? reply.body : JSON.stringify(reply.body) });
     });
@@ -268,6 +276,12 @@ function serve() {
     await page.click("#aiBtn");
     check("AI mic without a key asks for the key first", await page.isVisible("#aiKeyInput"));
     check("no request sent without a key", calls.length === 0);
+    await page.waitForTimeout(300);
+    const groups = await page.$$eval("#aiModelSel optgroup", (gs) => gs.map((g) => [g.label, [...g.querySelectorAll("option")].map((o) => o.value)]));
+    const ids = groups.flatMap((g) => g[1]);
+    check("model list has Anthropic, Google and OpenAI groups", groups.length === 3 && /Anthropic/.test(groups[0][0]) && /Google/.test(groups[1][0]) && /OpenAI/.test(groups[2][0]), JSON.stringify(groups.map((g) => g[0])));
+    check("model list: tested picks plus live text models only", ids.includes("google/gemini-3.5-flash-lite") && ids.includes("openai/gpt-6-luna") && ids.includes("google/gemini-9-test") && ids.includes("openai/gpt-9-luna") && !ids.includes("google/gemini-9-image") && !ids.includes("meta/llama-9"));
+    check("model list starts on the current model", (await page.inputValue("#aiModelSel")) === "anthropic/claude-opus-5.5");
     await page.fill("#aiKeyInput", "sk-or-v1-test-key-123456");
     await page.click("#aiKeySave");
     await page.waitForSelector("#aiResultStage:not([hidden])", { timeout: 5000 }).catch(() => {});
@@ -310,6 +324,11 @@ function serve() {
     }));
     check("device copies do not hold the AI key", idb.includes("Μαρίας") && !idb.includes("sk-or-v1-test"));
     check("AI key status shown in Backup tab", (await page.textContent("#aiSafeLine")).includes("✓"));
+    await page.click("#aiKeyBtn");
+    await page.selectOption("#aiModelSel", "__other"); await page.fill("#aiModelInput", "luna"); await page.click("#aiKeySave");
+    check("unknown model name is refused with a message", await page.isVisible("#aiModelInput") && (await page.getAttribute("#aiModelNote", "class")).includes("bad") && !(await ls(page)).eh_aiModel?.includes("luna"));
+    await page.selectOption("#aiModelSel", "google/gemini-3.5-flash-lite"); await page.click("#aiKeySave"); await page.waitForTimeout(150);
+    check("picking a Google model saves it, key kept", JSON.parse((await ls(page)).eh_aiModel) === "google/gemini-3.5-flash-lite" && JSON.parse((await ls(page)).eh_aiKey) === "sk-or-v1-test-key-123456");
     await page.click("#aiKeyDel");
     check("AI key can be deleted", JSON.parse((await ls(page)).eh_aiKey) === "");
     await ctx.close();

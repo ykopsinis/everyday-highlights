@@ -17,4 +17,4 @@ The microphone next to the title lets her say a task ("on 2 January I have a par
 
 - Speech becomes text with the browser's own speech recognition. The text is then sent to [OpenRouter](https://openrouter.ai), which asks an AI model for the date, time and title.
 - A parent creates an OpenRouter key (ideally with a low credit limit) and pastes it into the app on the device. The key is stored only in that browser (`eh_aiKey`). It is never in this repository, never in backup files and never in the automatic device copies. Manage or delete it in the Backup tab.
-- The model name can be changed in the same place. The default is `anthropic/claude-opus-5.5`; if a name does not exist, the app tries a few other Claude models.
+- The model is picked from a list in the same place: tested Anthropic, Google and OpenAI models (★ = recommended) plus the current OpenRouter list for those three, each with the rough cost of one use. "Other" accepts any full OpenRouter model name; unknown names are refused. The default is `anthropic/claude-opus-5.5`.

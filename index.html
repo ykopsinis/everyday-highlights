@@ -314,6 +314,11 @@ main { flex: 1; min-height: 0; display: flex; }
   border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; background: #fff; color: #333;
 }
 .aicard textarea { resize: vertical; }
+.aicard select {
+  font: inherit; font-size: 17px; font-weight: 700; width: 100%; box-sizing: border-box; min-height: 48px;
+  border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; background: #fff; color: #333;
+}
+#aiModelNote.bad { color: #b00020; opacity: 1; }
 .aicard label { display: flex; flex-direction: column; gap: 6px; font-weight: 800; font-size: 14px; color: #4a3a44; }
 .aibig {
   width: 96px; height: 96px; border-radius: 50%; border: 0; padding: 0; margin: 0 auto;
@@ -483,7 +488,9 @@ main { flex: 1; min-height: 0; display: flex; }
     <div id="aiKeyStage" class="aistage" hidden>
       <p id="aiKeyIntro" class="aihelp"></p>
       <label><span id="aiKeyLbl"></span><input id="aiKeyInput" type="password" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
-      <label><span id="aiModelLbl"></span><input id="aiModelInput" type="text" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+      <label><span id="aiModelLbl"></span><select id="aiModelSel"></select></label>
+      <input id="aiModelInput" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" hidden>
+      <p id="aiModelNote" class="aihelp small"></p>
       <p id="aiPrivacy" class="aihelp small"></p>
       <div class="row">
         <button id="aiKeySave" class="btn btn-main" style="justify-content:center"></button>
@@ -540,7 +547,7 @@ main { flex: 1; min-height: 0; display: flex; }
     es: { locale: "es-ES", name: "Español" },
   };
   const T = {
-    el: { aiNo: "Άκυρο", aiBtn: "AI μικρόφωνο: πες τι έχεις να κάνεις", aiTitle: "Πες μου τι έχεις να κάνεις", aiHint: "Πάτα το μικρόφωνο και πες τη μέρα, την ώρα και τι έχεις να κάνεις.", aiHintType: "Γράψε τη μέρα, την ώρα και τι έχεις να κάνεις.", aiGo: "Έτοιμο", aiThinking: "Σκέφτομαι…", aiFoundTitle: "Να το βάλω εδώ;", aiAdd: "Βάλ' το στο ημερολόγιο", aiAgain: "Πες το ξανά", aiAdded: "Μπήκε στο ημερολόγιο!", aiSay: "Πες ή γράψε κάτι πρώτα.", aiNone: "Δεν κατάλαβα τι να βάλω. Πες τη μέρα και τι έχεις να κάνεις.", aiNet: "Για το AI μικρόφωνο χρειάζεται ίντερνετ.", aiSlow: "Το AI άργησε πολύ. Δοκίμασε ξανά.", aiAuth: "Το κλειδί του AI δεν δουλεύει. Ζήτα βοήθεια από έναν μεγάλο.", aiCredit: "Τελείωσαν οι μονάδες στο OpenRouter. Ζήτα βοήθεια από έναν μεγάλο.", aiRate: "Πολλές ερωτήσεις μαζί. Δοκίμασε σε λίγο.", aiModelErr: "Το μοντέλο AI δεν βρέθηκε. Ένας μεγάλος μπορεί να το αλλάξει στο «Αντίγραφο».", aiErr: "Το AI δεν απάντησε σωστά. Δοκίμασε ξανά.", aiKeyTitle: "Κλειδί για το AI μικρόφωνο", aiKeyIntro: "Για γονείς: φτιάξτε ένα κλειδί στο openrouter.ai (Keys), καλύτερα με μικρό όριο χρέωσης, και επικολλήστε το εδώ. Μένει μόνο σε αυτό το τάμπλετ και δεν μπαίνει στα αντίγραφα.", aiKeyLbl: "Κλειδί OpenRouter", aiModelLbl: "Μοντέλο", aiPrivacy: "Ό,τι λέγεται στο AI μικρόφωνο στέλνεται στο OpenRouter, για να το καταλάβει το μοντέλο. Τα καθήκοντα μένουν στο τάμπλετ.", aiKeyBad: "Αυτό δεν μοιάζει με κλειδί.", aiKeySaved: "Το κλειδί αποθηκεύτηκε!", aiSafeOn: "AI μικρόφωνο: έτοιμο ✓", aiSafeOff: "AI μικρόφωνο: χρειάζεται ένα κλειδί OpenRouter (το βάζει ένας μεγάλος).", aiKeyBtn: "Κλειδί AI", aiKeyDel: "Σβήσε το κλειδί", aiKeyGone: "Το κλειδί σβήστηκε.",
+    el: { aiOther: "Άλλο (γράψε το όνομα)…", aiModelNote: "★ = προτείνεται. Το ποσό είναι περίπου το κόστος μίας χρήσης.", aiModelUnknown: "Αυτό το μοντέλο δεν υπάρχει στο OpenRouter. Διάλεξε από τη λίστα ή γράψε το πλήρες όνομα, π.χ. openai/gpt-6-luna.", aiNo: "Άκυρο", aiBtn: "AI μικρόφωνο: πες τι έχεις να κάνεις", aiTitle: "Πες μου τι έχεις να κάνεις", aiHint: "Πάτα το μικρόφωνο και πες τη μέρα, την ώρα και τι έχεις να κάνεις.", aiHintType: "Γράψε τη μέρα, την ώρα και τι έχεις να κάνεις.", aiGo: "Έτοιμο", aiThinking: "Σκέφτομαι…", aiFoundTitle: "Να το βάλω εδώ;", aiAdd: "Βάλ' το στο ημερολόγιο", aiAgain: "Πες το ξανά", aiAdded: "Μπήκε στο ημερολόγιο!", aiSay: "Πες ή γράψε κάτι πρώτα.", aiNone: "Δεν κατάλαβα τι να βάλω. Πες τη μέρα και τι έχεις να κάνεις.", aiNet: "Για το AI μικρόφωνο χρειάζεται ίντερνετ.", aiSlow: "Το AI άργησε πολύ. Δοκίμασε ξανά.", aiAuth: "Το κλειδί του AI δεν δουλεύει. Ζήτα βοήθεια από έναν μεγάλο.", aiCredit: "Τελείωσαν οι μονάδες στο OpenRouter. Ζήτα βοήθεια από έναν μεγάλο.", aiRate: "Πολλές ερωτήσεις μαζί. Δοκίμασε σε λίγο.", aiModelErr: "Το μοντέλο AI δεν βρέθηκε. Ένας μεγάλος μπορεί να το αλλάξει στο «Αντίγραφο».", aiErr: "Το AI δεν απάντησε σωστά. Δοκίμασε ξανά.", aiKeyTitle: "Κλειδί για το AI μικρόφωνο", aiKeyIntro: "Για γονείς: φτιάξτε ένα κλειδί στο openrouter.ai (Keys), καλύτερα με μικρό όριο χρέωσης, και επικολλήστε το εδώ. Μένει μόνο σε αυτό το τάμπλετ και δεν μπαίνει στα αντίγραφα.", aiKeyLbl: "Κλειδί OpenRouter", aiModelLbl: "Μοντέλο", aiPrivacy: "Ό,τι λέγεται στο AI μικρόφωνο στέλνεται στο OpenRouter, για να το καταλάβει το μοντέλο. Τα καθήκοντα μένουν στο τάμπλετ.", aiKeyBad: "Αυτό δεν μοιάζει με κλειδί.", aiKeySaved: "Το κλειδί αποθηκεύτηκε!", aiSafeOn: "AI μικρόφωνο: έτοιμο ✓", aiSafeOff: "AI μικρόφωνο: χρειάζεται ένα κλειδί OpenRouter (το βάζει ένας μεγάλος).", aiKeyBtn: "Κλειδί AI", aiKeyDel: "Σβήσε το κλειδί", aiKeyGone: "Το κλειδί σβήστηκε.",
       mic: "Πες το καθήκον με τη φωνή σου", micDenied: "Για να γράφει με τη φωνή σου, πρέπει να επιτρέψεις το μικρόφωνο.", micNoSpeech: "Δεν άκουσα τίποτα. Πάτα το μικρόφωνο και μίλα.", micNet: "Για το μικρόφωνο χρειάζεται ίντερνετ.", micLang: "Το μικρόφωνο δεν ξέρει αυτή τη γλώσσα σε αυτό το τάμπλετ.", micErr: "Το μικρόφωνο δεν δούλεψε. Δοκίμασε ξανά.",
       add: "Νέο καθήκον", save: "Αποθήκευση", ph: "π.χ. Τένις", time: "ώρα", tabBg: "Φόντα", tabColor: "Χρώμα γραμμάτων",
       own: "Βάλε δική σου φωτογραφία", mine: "Η φωτογραφία μου", drawn: "Ζωγραφιστά", photos: "Φωτογραφίες", ready: "Διάλεξε χρώμα", wheel: "Όλα τα χρώματα",
@@ -553,7 +560,7 @@ main { flex: 1; min-height: 0; display: flex; }
       beforeWord: "πριν την επαναφορά",
       recovered: "Τα καθήκοντά σου είχαν σβηστεί από το τάμπλετ και γύρισαν πίσω από το αυτόματο αντίγραφο!", autoIntro: "Αυτόματα αντίγραφα: η εφαρμογή κρατάει μόνη της ένα αντίγραφο κάθε μέρα μέσα στο τάμπλετ.", autoNone: "Δεν υπάρχει ακόμα αυτόματο αντίγραφο. Θα φτιαχτεί από αύριο.", autoRestore: "Φέρε πίσω", tasksWord: "καθήκοντα", persistYes: "✓ Ο Chrome φυλάει τα δεδομένα της εφαρμογής και δεν θα τα σβήσει μόνος του.", persistNo: "Ο Chrome μπορεί να σβήσει τα δεδομένα αν γεμίσει ο χώρος. Βάλε την εφαρμογή στην αρχική οθόνη και κράτα αντίγραφα.",
       tabSafe: "Αντίγραφο", safeIntro: "Κράτα ένα αντίγραφο με όλα σου τα καθήκοντα, για να μη χαθούν ποτέ. Καλό είναι να το κάνεις κάθε εβδομάδα.", share: "Στείλε αντίγραφο", download: "Αποθήκευσε αντίγραφο στο τάμπλετ", lastNever: "Δεν έχεις κρατήσει ακόμα αντίγραφο.", lastOn: "Τελευταίο αντίγραφο: ", restoreIntro: "Αν χάθηκαν τα καθήκοντά σου, διάλεξε ένα αντίγραφο για να γυρίσουν πίσω.", restore: "Φέρε πίσω από αντίγραφο", restoreQ: "Να γυρίσουν τα καθήκοντα από αυτό το αντίγραφο; Ό,τι υπάρχει τώρα θα αντικατασταθεί.", restoreYes: "Ναι, φέρ' τα πίσω", restoreNo: "Όχι", restored: "Τα καθήκοντα γύρισαν πίσω!", badFile: "Αυτό το αρχείο δεν είναι αντίγραφο του Everyday Highlights.", backedUp: "Το αντίγραφο έγινε!", remind: "Καιρός για αντίγραφο ασφαλείας! Πάτα τον πίνακα πάνω δεξιά και μετά «Αντίγραφο»." },
-    en: { aiNo: "Cancel", aiBtn: "AI microphone: say what you have to do", aiTitle: "Tell me what you have to do", aiHint: "Tap the microphone and say the day, the time and what you have to do.", aiHintType: "Write the day, the time and what you have to do.", aiGo: "Done", aiThinking: "Thinking…", aiFoundTitle: "Shall I put it here?", aiAdd: "Put it in the calendar", aiAgain: "Say it again", aiAdded: "It's in the calendar!", aiSay: "Say or write something first.", aiNone: "I didn't understand what to add. Say the day and what you have to do.", aiNet: "The AI microphone needs the internet.", aiSlow: "The AI took too long. Try again.", aiAuth: "The AI key doesn't work. Ask a grown-up for help.", aiCredit: "The OpenRouter credits have run out. Ask a grown-up for help.", aiRate: "Too many questions at once. Try again in a moment.", aiModelErr: "The AI model wasn't found. A grown-up can change it under “Backup”.", aiErr: "The AI didn't answer properly. Try again.", aiKeyTitle: "Key for the AI microphone", aiKeyIntro: "For parents: create a key at openrouter.ai (Keys), ideally with a low credit limit, and paste it here. It stays on this tablet only and is not included in backups.", aiKeyLbl: "OpenRouter key", aiModelLbl: "Model", aiPrivacy: "What is said to the AI microphone is sent to OpenRouter so the model can understand it. The tasks stay on the tablet.", aiKeyBad: "That doesn't look like a key.", aiKeySaved: "Key saved!", aiSafeOn: "AI microphone: ready ✓", aiSafeOff: "AI microphone: needs an OpenRouter key (a grown-up adds it).", aiKeyBtn: "AI key", aiKeyDel: "Delete the key", aiKeyGone: "The key was deleted.",
+    en: { aiOther: "Other (type the name)…", aiModelNote: "★ = recommended. The amount is roughly the cost of one use.", aiModelUnknown: "That model doesn't exist on OpenRouter. Pick one from the list or type the full name, e.g. openai/gpt-6-luna.", aiNo: "Cancel", aiBtn: "AI microphone: say what you have to do", aiTitle: "Tell me what you have to do", aiHint: "Tap the microphone and say the day, the time and what you have to do.", aiHintType: "Write the day, the time and what you have to do.", aiGo: "Done", aiThinking: "Thinking…", aiFoundTitle: "Shall I put it here?", aiAdd: "Put it in the calendar", aiAgain: "Say it again", aiAdded: "It's in the calendar!", aiSay: "Say or write something first.", aiNone: "I didn't understand what to add. Say the day and what you have to do.", aiNet: "The AI microphone needs the internet.", aiSlow: "The AI took too long. Try again.", aiAuth: "The AI key doesn't work. Ask a grown-up for help.", aiCredit: "The OpenRouter credits have run out. Ask a grown-up for help.", aiRate: "Too many questions at once. Try again in a moment.", aiModelErr: "The AI model wasn't found. A grown-up can change it under “Backup”.", aiErr: "The AI didn't answer properly. Try again.", aiKeyTitle: "Key for the AI microphone", aiKeyIntro: "For parents: create a key at openrouter.ai (Keys), ideally with a low credit limit, and paste it here. It stays on this tablet only and is not included in backups.", aiKeyLbl: "OpenRouter key", aiModelLbl: "Model", aiPrivacy: "What is said to the AI microphone is sent to OpenRouter so the model can understand it. The tasks stay on the tablet.", aiKeyBad: "That doesn't look like a key.", aiKeySaved: "Key saved!", aiSafeOn: "AI microphone: ready ✓", aiSafeOff: "AI microphone: needs an OpenRouter key (a grown-up adds it).", aiKeyBtn: "AI key", aiKeyDel: "Delete the key", aiKeyGone: "The key was deleted.",
       mic: "Say the task out loud", micDenied: "To type with your voice, allow the microphone.", micNoSpeech: "I didn't hear anything. Tap the microphone and speak.", micNet: "The microphone needs the internet.", micLang: "The microphone doesn't know this language on this tablet.", micErr: "The microphone didn't work. Try again.",
       add: "New task", save: "Save", ph: "e.g. Tennis", time: "time", tabBg: "Backgrounds", tabColor: "Letter colour",
       own: "Use your own photo", mine: "My photo", drawn: "Drawings", photos: "Photos", ready: "Ready colours", wheel: "All the colours",
@@ -566,7 +573,7 @@ main { flex: 1; min-height: 0; display: flex; }
       beforeWord: "before a restore",
       recovered: "Your tasks had been erased from the tablet and came back from the automatic copy!", autoIntro: "Automatic copies: the app keeps a copy every day on this tablet by itself.", autoNone: "No automatic copy yet. The first one is made tomorrow.", autoRestore: "Bring back", tasksWord: "tasks", persistYes: "✓ Chrome protects the app's data and won't erase it by itself.", persistNo: "Chrome may erase the data if the tablet runs out of space. Add the app to the home screen and keep backups.",
       tabSafe: "Backup", safeIntro: "Keep a copy of all your tasks so they are never lost. It's good to do it every week.", share: "Send a backup", download: "Save a backup on the tablet", lastNever: "You haven't made a backup yet.", lastOn: "Last backup: ", restoreIntro: "If your tasks were lost, choose a backup to bring them back.", restore: "Bring back from a backup", restoreQ: "Bring back the tasks from this backup? What is here now will be replaced.", restoreYes: "Yes, bring them back", restoreNo: "No", restored: "Your tasks are back!", badFile: "This file is not an Everyday Highlights backup.", backedUp: "Backup done!", remind: "Time for a backup! Tap the picture at the top right, then “Backup”." },
-    fr: { aiNo: "Annuler", aiBtn: "Micro IA : dis ce que tu as à faire", aiTitle: "Dis-moi ce que tu as à faire", aiHint: "Touche le micro et dis le jour, l'heure et ce que tu as à faire.", aiHintType: "Écris le jour, l'heure et ce que tu as à faire.", aiGo: "C'est bon", aiThinking: "Je réfléchis…", aiFoundTitle: "Je le mets ici ?", aiAdd: "Mettre dans le calendrier", aiAgain: "Redis-le", aiAdded: "C'est dans le calendrier !", aiSay: "Dis ou écris quelque chose d'abord.", aiNone: "Je n'ai pas compris quoi ajouter. Dis le jour et ce que tu as à faire.", aiNet: "Le micro IA a besoin d'internet.", aiSlow: "L'IA a mis trop de temps. Réessaie.", aiAuth: "La clé de l'IA ne marche pas. Demande de l'aide à un adulte.", aiCredit: "Il n'y a plus de crédits OpenRouter. Demande de l'aide à un adulte.", aiRate: "Trop de questions à la fois. Réessaie dans un instant.", aiModelErr: "Le modèle IA est introuvable. Un adulte peut le changer dans « Sauvegarde ».", aiErr: "L'IA n'a pas bien répondu. Réessaie.", aiKeyTitle: "Clé pour le micro IA", aiKeyIntro: "Pour les parents : créez une clé sur openrouter.ai (Keys), de préférence avec une petite limite de crédit, et collez-la ici. Elle reste seulement sur cette tablette et n'est pas dans les sauvegardes.", aiKeyLbl: "Clé OpenRouter", aiModelLbl: "Modèle", aiPrivacy: "Ce qui est dit au micro IA est envoyé à OpenRouter pour que le modèle le comprenne. Les tâches restent sur la tablette.", aiKeyBad: "Ça ne ressemble pas à une clé.", aiKeySaved: "Clé enregistrée !", aiSafeOn: "Micro IA : prêt ✓", aiSafeOff: "Micro IA : il faut une clé OpenRouter (un adulte l'ajoute).", aiKeyBtn: "Clé IA", aiKeyDel: "Supprimer la clé", aiKeyGone: "La clé a été supprimée.",
+    fr: { aiOther: "Autre (écris le nom)…", aiModelNote: "★ = conseillé. Le montant est à peu près le coût d'une utilisation.", aiModelUnknown: "Ce modèle n'existe pas sur OpenRouter. Choisis dans la liste ou écris le nom complet, p. ex. openai/gpt-6-luna.", aiNo: "Annuler", aiBtn: "Micro IA : dis ce que tu as à faire", aiTitle: "Dis-moi ce que tu as à faire", aiHint: "Touche le micro et dis le jour, l'heure et ce que tu as à faire.", aiHintType: "Écris le jour, l'heure et ce que tu as à faire.", aiGo: "C'est bon", aiThinking: "Je réfléchis…", aiFoundTitle: "Je le mets ici ?", aiAdd: "Mettre dans le calendrier", aiAgain: "Redis-le", aiAdded: "C'est dans le calendrier !", aiSay: "Dis ou écris quelque chose d'abord.", aiNone: "Je n'ai pas compris quoi ajouter. Dis le jour et ce que tu as à faire.", aiNet: "Le micro IA a besoin d'internet.", aiSlow: "L'IA a mis trop de temps. Réessaie.", aiAuth: "La clé de l'IA ne marche pas. Demande de l'aide à un adulte.", aiCredit: "Il n'y a plus de crédits OpenRouter. Demande de l'aide à un adulte.", aiRate: "Trop de questions à la fois. Réessaie dans un instant.", aiModelErr: "Le modèle IA est introuvable. Un adulte peut le changer dans « Sauvegarde ».", aiErr: "L'IA n'a pas bien répondu. Réessaie.", aiKeyTitle: "Clé pour le micro IA", aiKeyIntro: "Pour les parents : créez une clé sur openrouter.ai (Keys), de préférence avec une petite limite de crédit, et collez-la ici. Elle reste seulement sur cette tablette et n'est pas dans les sauvegardes.", aiKeyLbl: "Clé OpenRouter", aiModelLbl: "Modèle", aiPrivacy: "Ce qui est dit au micro IA est envoyé à OpenRouter pour que le modèle le comprenne. Les tâches restent sur la tablette.", aiKeyBad: "Ça ne ressemble pas à une clé.", aiKeySaved: "Clé enregistrée !", aiSafeOn: "Micro IA : prêt ✓", aiSafeOff: "Micro IA : il faut une clé OpenRouter (un adulte l'ajoute).", aiKeyBtn: "Clé IA", aiKeyDel: "Supprimer la clé", aiKeyGone: "La clé a été supprimée.",
       mic: "Dis la tâche à voix haute", micDenied: "Pour écrire avec ta voix, autorise le micro.", micNoSpeech: "Je n'ai rien entendu. Touche le micro et parle.", micNet: "Le micro a besoin d'internet.", micLang: "Le micro ne connaît pas cette langue sur cette tablette.", micErr: "Le micro n'a pas marché. Réessaie.",
       add: "Nouvelle tâche", save: "Enregistrer", ph: "ex. Tennis", time: "heure", tabBg: "Fonds", tabColor: "Couleur des lettres",
       own: "Mets ta propre photo", mine: "Ma photo", drawn: "Dessins", photos: "Photos", ready: "Couleurs prêtes", wheel: "Toutes les couleurs",
@@ -579,7 +586,7 @@ main { flex: 1; min-height: 0; display: flex; }
       beforeWord: "avant une récupération",
       recovered: "Tes tâches avaient été effacées de la tablette et sont revenues grâce à la copie automatique !", autoIntro: "Copies automatiques : l'appli garde toute seule une copie chaque jour sur cette tablette.", autoNone: "Pas encore de copie automatique. La première sera faite demain.", autoRestore: "Récupérer", tasksWord: "tâches", persistYes: "✓ Chrome protège les données de l'appli et ne les effacera pas tout seul.", persistNo: "Chrome peut effacer les données si la tablette manque de place. Ajoute l'appli à l'écran d'accueil et garde des copies.",
       tabSafe: "Sauvegarde", safeIntro: "Garde une copie de toutes tes tâches pour ne jamais les perdre. C'est bien de le faire chaque semaine.", share: "Envoyer une copie", download: "Enregistrer une copie sur la tablette", lastNever: "Tu n'as pas encore fait de copie.", lastOn: "Dernière copie : ", restoreIntro: "Si tes tâches ont disparu, choisis une copie pour les récupérer.", restore: "Récupérer une copie", restoreQ: "Récupérer les tâches de cette copie ? Ce qui est là maintenant sera remplacé.", restoreYes: "Oui, récupérer", restoreNo: "Non", restored: "Tes tâches sont revenues !", badFile: "Ce fichier n'est pas une copie d'Everyday Highlights.", backedUp: "Copie faite !", remind: "C'est l'heure d'une sauvegarde ! Touche le tableau en haut à droite, puis « Sauvegarde »." },
-    de: { aiNo: "Abbrechen", aiBtn: "KI-Mikrofon: sag, was du zu tun hast", aiTitle: "Sag mir, was du zu tun hast", aiHint: "Tippe aufs Mikrofon und sag den Tag, die Uhrzeit und was du zu tun hast.", aiHintType: "Schreib den Tag, die Uhrzeit und was du zu tun hast.", aiGo: "Fertig", aiThinking: "Ich denke nach…", aiFoundTitle: "Soll ich es hier eintragen?", aiAdd: "In den Kalender eintragen", aiAgain: "Sag es nochmal", aiAdded: "Steht im Kalender!", aiSay: "Sag oder schreib zuerst etwas.", aiNone: "Ich habe nicht verstanden, was ich eintragen soll. Sag den Tag und was du zu tun hast.", aiNet: "Das KI-Mikrofon braucht Internet.", aiSlow: "Die KI hat zu lange gebraucht. Versuch es nochmal.", aiAuth: "Der KI-Schlüssel funktioniert nicht. Frag einen Erwachsenen um Hilfe.", aiCredit: "Das OpenRouter-Guthaben ist aufgebraucht. Frag einen Erwachsenen um Hilfe.", aiRate: "Zu viele Fragen auf einmal. Versuch es gleich nochmal.", aiModelErr: "Das KI-Modell wurde nicht gefunden. Ein Erwachsener kann es unter „Sicherung“ ändern.", aiErr: "Die KI hat nicht richtig geantwortet. Versuch es nochmal.", aiKeyTitle: "Schlüssel für das KI-Mikrofon", aiKeyIntro: "Für Eltern: Erstellen Sie auf openrouter.ai (Keys) einen Schlüssel, am besten mit einem kleinen Guthabenlimit, und fügen Sie ihn hier ein. Er bleibt nur auf diesem Tablet und ist nicht in den Sicherungen.", aiKeyLbl: "OpenRouter-Schlüssel", aiModelLbl: "Modell", aiPrivacy: "Was ins KI-Mikrofon gesagt wird, geht an OpenRouter, damit das Modell es versteht. Die Aufgaben bleiben auf dem Tablet.", aiKeyBad: "Das sieht nicht wie ein Schlüssel aus.", aiKeySaved: "Schlüssel gespeichert!", aiSafeOn: "KI-Mikrofon: bereit ✓", aiSafeOff: "KI-Mikrofon: braucht einen OpenRouter-Schlüssel (ein Erwachsener trägt ihn ein).", aiKeyBtn: "KI-Schlüssel", aiKeyDel: "Schlüssel löschen", aiKeyGone: "Der Schlüssel wurde gelöscht.",
+    de: { aiOther: "Anderes (Namen eingeben)…", aiModelNote: "★ = empfohlen. Der Betrag sind ungefähr die Kosten einer Nutzung.", aiModelUnknown: "Dieses Modell gibt es bei OpenRouter nicht. Wähle eins aus der Liste oder gib den vollen Namen ein, z. B. openai/gpt-6-luna.", aiNo: "Abbrechen", aiBtn: "KI-Mikrofon: sag, was du zu tun hast", aiTitle: "Sag mir, was du zu tun hast", aiHint: "Tippe aufs Mikrofon und sag den Tag, die Uhrzeit und was du zu tun hast.", aiHintType: "Schreib den Tag, die Uhrzeit und was du zu tun hast.", aiGo: "Fertig", aiThinking: "Ich denke nach…", aiFoundTitle: "Soll ich es hier eintragen?", aiAdd: "In den Kalender eintragen", aiAgain: "Sag es nochmal", aiAdded: "Steht im Kalender!", aiSay: "Sag oder schreib zuerst etwas.", aiNone: "Ich habe nicht verstanden, was ich eintragen soll. Sag den Tag und was du zu tun hast.", aiNet: "Das KI-Mikrofon braucht Internet.", aiSlow: "Die KI hat zu lange gebraucht. Versuch es nochmal.", aiAuth: "Der KI-Schlüssel funktioniert nicht. Frag einen Erwachsenen um Hilfe.", aiCredit: "Das OpenRouter-Guthaben ist aufgebraucht. Frag einen Erwachsenen um Hilfe.", aiRate: "Zu viele Fragen auf einmal. Versuch es gleich nochmal.", aiModelErr: "Das KI-Modell wurde nicht gefunden. Ein Erwachsener kann es unter „Sicherung“ ändern.", aiErr: "Die KI hat nicht richtig geantwortet. Versuch es nochmal.", aiKeyTitle: "Schlüssel für das KI-Mikrofon", aiKeyIntro: "Für Eltern: Erstellen Sie auf openrouter.ai (Keys) einen Schlüssel, am besten mit einem kleinen Guthabenlimit, und fügen Sie ihn hier ein. Er bleibt nur auf diesem Tablet und ist nicht in den Sicherungen.", aiKeyLbl: "OpenRouter-Schlüssel", aiModelLbl: "Modell", aiPrivacy: "Was ins KI-Mikrofon gesagt wird, geht an OpenRouter, damit das Modell es versteht. Die Aufgaben bleiben auf dem Tablet.", aiKeyBad: "Das sieht nicht wie ein Schlüssel aus.", aiKeySaved: "Schlüssel gespeichert!", aiSafeOn: "KI-Mikrofon: bereit ✓", aiSafeOff: "KI-Mikrofon: braucht einen OpenRouter-Schlüssel (ein Erwachsener trägt ihn ein).", aiKeyBtn: "KI-Schlüssel", aiKeyDel: "Schlüssel löschen", aiKeyGone: "Der Schlüssel wurde gelöscht.",
       mic: "Sag die Aufgabe laut", micDenied: "Um mit deiner Stimme zu schreiben, erlaube das Mikrofon.", micNoSpeech: "Ich habe nichts gehört. Tippe aufs Mikrofon und sprich.", micNet: "Das Mikrofon braucht Internet.", micLang: "Das Mikrofon kennt diese Sprache auf diesem Tablet nicht.", micErr: "Das Mikrofon hat nicht geklappt. Versuch es nochmal.",
       add: "Neue Aufgabe", save: "Speichern", ph: "z. B. Tennis", time: "Uhrzeit", tabBg: "Hintergründe", tabColor: "Schriftfarbe",
       own: "Eigenes Foto nehmen", mine: "Mein Foto", drawn: "Gemalt", photos: "Fotos", ready: "Fertige Farben", wheel: "Alle Farben",
@@ -592,7 +599,7 @@ main { flex: 1; min-height: 0; display: flex; }
       beforeWord: "vor dem Zurückholen",
       recovered: "Deine Aufgaben waren vom Tablet gelöscht und sind aus der automatischen Kopie zurück!", autoIntro: "Automatische Kopien: Die App speichert jeden Tag selbst eine Kopie auf diesem Tablet.", autoNone: "Noch keine automatische Kopie. Die erste entsteht morgen.", autoRestore: "Zurückholen", tasksWord: "Aufgaben", persistYes: "✓ Chrome schützt die Daten der App und löscht sie nicht von selbst.", persistNo: "Chrome kann die Daten löschen, wenn das Tablet voll ist. Leg die App auf den Startbildschirm und mach Kopien.",
       tabSafe: "Sicherung", safeIntro: "Bewahre eine Kopie aller Aufgaben auf, damit sie nie verloren gehen. Am besten jede Woche.", share: "Kopie senden", download: "Kopie auf dem Tablet speichern", lastNever: "Du hast noch keine Kopie gemacht.", lastOn: "Letzte Kopie: ", restoreIntro: "Wenn deine Aufgaben weg sind, wähle eine Kopie, um sie zurückzuholen.", restore: "Aus einer Kopie zurückholen", restoreQ: "Aufgaben aus dieser Kopie zurückholen? Was jetzt da ist, wird ersetzt.", restoreYes: "Ja, zurückholen", restoreNo: "Nein", restored: "Deine Aufgaben sind zurück!", badFile: "Diese Datei ist keine Everyday-Highlights-Kopie.", backedUp: "Kopie gemacht!", remind: "Zeit für eine Sicherung! Tippe oben rechts auf das Bild und dann auf „Sicherung“." },
-    es: { aiNo: "Cancelar", aiBtn: "Micrófono IA: di lo que tienes que hacer", aiTitle: "Dime lo que tienes que hacer", aiHint: "Toca el micrófono y di el día, la hora y lo que tienes que hacer.", aiHintType: "Escribe el día, la hora y lo que tienes que hacer.", aiGo: "Listo", aiThinking: "Pensando…", aiFoundTitle: "¿Lo pongo aquí?", aiAdd: "Ponerlo en el calendario", aiAgain: "Dilo otra vez", aiAdded: "¡Ya está en el calendario!", aiSay: "Di o escribe algo primero.", aiNone: "No he entendido qué añadir. Di el día y lo que tienes que hacer.", aiNet: "El micrófono IA necesita internet.", aiSlow: "La IA ha tardado demasiado. Inténtalo otra vez.", aiAuth: "La clave de la IA no funciona. Pide ayuda a un adulto.", aiCredit: "Se han acabado los créditos de OpenRouter. Pide ayuda a un adulto.", aiRate: "Demasiadas preguntas a la vez. Inténtalo en un momento.", aiModelErr: "No se ha encontrado el modelo de IA. Un adulto puede cambiarlo en «Copia».", aiErr: "La IA no ha respondido bien. Inténtalo otra vez.", aiKeyTitle: "Clave para el micrófono IA", aiKeyIntro: "Para padres: creen una clave en openrouter.ai (Keys), mejor con un límite de crédito bajo, y péguenla aquí. Se queda solo en esta tableta y no va en las copias.", aiKeyLbl: "Clave de OpenRouter", aiModelLbl: "Modelo", aiPrivacy: "Lo que se dice al micrófono IA se envía a OpenRouter para que el modelo lo entienda. Las tareas se quedan en la tableta.", aiKeyBad: "Eso no parece una clave.", aiKeySaved: "¡Clave guardada!", aiSafeOn: "Micrófono IA: listo ✓", aiSafeOff: "Micrófono IA: necesita una clave de OpenRouter (la pone un adulto).", aiKeyBtn: "Clave IA", aiKeyDel: "Borrar la clave", aiKeyGone: "La clave se ha borrado.",
+    es: { aiOther: "Otro (escribe el nombre)…", aiModelNote: "★ = recomendado. La cantidad es más o menos el coste de un uso.", aiModelUnknown: "Ese modelo no existe en OpenRouter. Elige uno de la lista o escribe el nombre completo, p. ej. openai/gpt-6-luna.", aiNo: "Cancelar", aiBtn: "Micrófono IA: di lo que tienes que hacer", aiTitle: "Dime lo que tienes que hacer", aiHint: "Toca el micrófono y di el día, la hora y lo que tienes que hacer.", aiHintType: "Escribe el día, la hora y lo que tienes que hacer.", aiGo: "Listo", aiThinking: "Pensando…", aiFoundTitle: "¿Lo pongo aquí?", aiAdd: "Ponerlo en el calendario", aiAgain: "Dilo otra vez", aiAdded: "¡Ya está en el calendario!", aiSay: "Di o escribe algo primero.", aiNone: "No he entendido qué añadir. Di el día y lo que tienes que hacer.", aiNet: "El micrófono IA necesita internet.", aiSlow: "La IA ha tardado demasiado. Inténtalo otra vez.", aiAuth: "La clave de la IA no funciona. Pide ayuda a un adulto.", aiCredit: "Se han acabado los créditos de OpenRouter. Pide ayuda a un adulto.", aiRate: "Demasiadas preguntas a la vez. Inténtalo en un momento.", aiModelErr: "No se ha encontrado el modelo de IA. Un adulto puede cambiarlo en «Copia».", aiErr: "La IA no ha respondido bien. Inténtalo otra vez.", aiKeyTitle: "Clave para el micrófono IA", aiKeyIntro: "Para padres: creen una clave en openrouter.ai (Keys), mejor con un límite de crédito bajo, y péguenla aquí. Se queda solo en esta tableta y no va en las copias.", aiKeyLbl: "Clave de OpenRouter", aiModelLbl: "Modelo", aiPrivacy: "Lo que se dice al micrófono IA se envía a OpenRouter para que el modelo lo entienda. Las tareas se quedan en la tableta.", aiKeyBad: "Eso no parece una clave.", aiKeySaved: "¡Clave guardada!", aiSafeOn: "Micrófono IA: listo ✓", aiSafeOff: "Micrófono IA: necesita una clave de OpenRouter (la pone un adulto).", aiKeyBtn: "Clave IA", aiKeyDel: "Borrar la clave", aiKeyGone: "La clave se ha borrado.",
       mic: "Di la tarea en voz alta", micDenied: "Para escribir con tu voz, permite el micrófono.", micNoSpeech: "No he oído nada. Toca el micrófono y habla.", micNet: "El micrófono necesita internet.", micLang: "El micrófono no conoce este idioma en esta tableta.", micErr: "El micrófono no ha funcionado. Inténtalo otra vez.",
       add: "Nueva tarea", save: "Guardar", ph: "p. ej. Tenis", time: "hora", tabBg: "Fondos", tabColor: "Color de letras",
       own: "Pon tu propia foto", mine: "Mi foto", drawn: "Dibujos", photos: "Fotos", ready: "Colores listos", wheel: "Todos los colores",
@@ -1120,8 +1127,23 @@ main { flex: 1; min-height: 0; display: flex; }
   // never in the code, never in backup files, never in the device copies (snapshot() lists its fields).
   const AI_URL = "https://openrouter.ai/api/v1/chat/completions";
   const AI_DEFAULT_MODEL = "anthropic/claude-opus-5.5";
-  // tried in order if the chosen model name does not exist on OpenRouter
-  const AI_FALLBACKS = ["anthropic/claude-opus-5.5", "anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-5.5", "anthropic/claude-sonnet-4.5"];
+  const AI_MODELS_URL = "https://openrouter.ai/api/v1/models";
+  // Models tested with this app's request (Dec 2026). Prices: dollars per million tokens (in, out).
+  // On the device the full, current list is also loaded from OpenRouter when the key screen opens.
+  const AI_PICKS = [
+    { id: "anthropic/claude-haiku-5.5", name: "Claude Haiku 5.5", in: 0.1, out: 0.5, star: true },
+    { id: "anthropic/claude-sonnet-5.5", name: "Claude Sonnet 5.5", in: 2, out: 10 },
+    { id: "anthropic/claude-opus-5.5", name: "Claude Opus 5.5", in: 4, out: 20 },
+    { id: "google/gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite", in: 0.3, out: 2.5, star: true },
+    { id: "google/gemini-3.8-flash", name: "Gemini 3.8 Flash", in: 0.75, out: 3.75 },
+    { id: "google/gemini-4-hydrogen", name: "Gemini 4 Hydrogen", in: 1.5, out: 7.5 },
+    { id: "openai/gpt-6-luna", name: "GPT-6 Luna", in: 0.1, out: 0.5, star: true },
+    { id: "openai/gpt-5.4-nano", name: "GPT-5.4 Nano", in: 0.2, out: 1.25 },
+    { id: "openai/gpt-6.2-sol", name: "GPT-6.2 Sol", in: 2, out: 10 },
+  ];
+  const AI_GROUPS = [["anthropic", "Anthropic · Claude"], ["google", "Google · Gemini"], ["openai", "OpenAI · GPT"]];
+  const provOf = (id) => id.replace(/^~/, "").split("/")[0];
+  let aiLive = null;                                   // the full list from OpenRouter, once loaded
   const aiKey = () => { const k = LS.get("aiKey", ""); return typeof k === "string" ? k.trim() : ""; };
   const aiModel = () => { const m = LS.get("aiModel", ""); return (typeof m === "string" && m.trim()) || AI_DEFAULT_MODEL; };
   let aiCtl = null, aiFound = [], aiAfterKey = null;
@@ -1150,8 +1172,55 @@ main { flex: 1; min-height: 0; display: flex; }
     $("aiPrivacy").textContent = t("aiPrivacy");
     $("aiKeySave").textContent = t("save"); $("aiKeyCancel").textContent = t("aiNo");
     $("aiKeyInput").value = ""; $("aiKeyInput").placeholder = aiKey() ? "••••••••" + aiKey().slice(-4) : "sk-or-…";
-    $("aiModelInput").value = aiModel();
+    $("aiModelNote").classList.remove("bad");
+    fillModelSelect(aiModel());
     aiStage("key");
+    loadLiveModels();
+  }
+  function aiCost(m) {                                 // about one use: ~600 tokens in, ~400 out
+    const c = (600 * m.in + 400 * m.out) / 1e6;
+    return "≈ " + new Intl.NumberFormat(loc(), { maximumSignificantDigits: 2 }).format(c) + " $";
+  }
+  function modelList() {
+    const seen = new Set(), out = [];
+    AI_PICKS.concat(aiLive || []).forEach((m) => { if (!seen.has(m.id)) { seen.add(m.id); out.push(m); } });
+    return out;
+  }
+  function fillModelSelect(current) {
+    const sel = $("aiModelSel"), list = modelList();
+    sel.textContent = "";
+    AI_GROUPS.forEach(([prov, label]) => {
+      const g = document.createElement("optgroup"); g.label = label;
+      list.filter((m) => provOf(m.id) === prov).forEach((m) => {
+        const o = document.createElement("option"); o.value = m.id;
+        o.textContent = `${m.star ? "★ " : ""}${m.name} · ${aiCost(m)}`;
+        g.appendChild(o);
+      });
+      sel.appendChild(g);
+    });
+    const other = document.createElement("option"); other.value = "__other"; other.textContent = t("aiOther"); sel.appendChild(other);
+    const known = list.some((m) => m.id === current);
+    sel.value = known ? current : "__other";
+    $("aiModelInput").value = known ? "" : current;
+    $("aiModelInput").hidden = known;
+    $("aiModelNote").textContent = t("aiModelNote");
+  }
+  async function loadLiveModels() {
+    if (aiLive) return;
+    try {
+      const res = await fetch(AI_MODELS_URL);
+      const data = await res.json();
+      aiLive = (data.data || []).filter((m) => m && typeof m.id === "string" && AI_GROUPS.some((g) => g[0] === provOf(m.id))
+          && !((m.architecture && m.architecture.output_modalities) || []).includes("image") && !/codex|safeguard/.test(m.id))
+        .sort((a, b) => (b.created || 0) - (a.created || 0))
+        .map((m) => ({ id: m.id, name: String(m.name || m.id).replace(/^[^:]+:\s*/, ""),
+          in: Number(m.pricing && m.pricing.prompt) * 1e6 || 0, out: Number(m.pricing && m.pricing.completion) * 1e6 || 0 }));
+      if (!$("aiKeyStage").hidden) fillModelSelect(chosenModel() || aiModel());
+    } catch (e) { aiLive = null; }                    // offline: the tested list above is enough
+  }
+  function chosenModel() {
+    const v = $("aiModelSel").value;
+    return v === "__other" ? $("aiModelInput").value.trim() : v;
   }
   function aiTalk(listen) {
     $("aiTitle").textContent = t("aiTitle");
@@ -1189,7 +1258,7 @@ main { flex: 1; min-height: 0; display: flex; }
       'Reply with JSON only, no other text: {"tasks":[{"date":"YYYY-MM-DD","time":"HH:MM or empty","text":"..."}]}',
       "Rules:",
       '- One entry per separate task. If the sentence holds no task, reply {"tasks":[]}.',
-      "- date: the day the task happens. A day and month without a year means the next time that date comes, today included. Work out relative days (tomorrow, the day after tomorrow, on Friday, next week, in 3 days) from today. If no day is said at all, use today.",
+      "- date: the day the task happens. A day and month without a year means the next time that date comes, today included. Work out relative days (tomorrow, the day after tomorrow, on Friday, next week, in 3 days) from today. A weekday on its own means the next such day after today: said on a Friday, 'on Friday' means next week's Friday, unless the child says today. If no day is said at all, use today.",
       '- time: 24-hour HH:MM, or "" when no time is said. A bare hour from 1 to 7 with no word for morning means the afternoon (2 means 14:00). 8 to 11 means the morning unless evening or night is said. 12 means noon. Half past is :30, quarter past is :15, quarter to is :45 of the hour before.',
       "- text: a short title for the task in the child's language, as the child would write it in a diary. Keep names and who or what it is about; leave out the date, the time and filler such as \"I have to go to\". Start with a capital letter. At most 60 characters.",
       `Example: "στις 2 Ιανουαρίου έχω να πάω στο πάρτι της φίλης μου της Μαρίας ώρα 2" gives {"tasks":[{"date":"${nextDateOf(1, 2)}","time":"14:00","text":"Πάρτι της φίλης μου της Μαρίας"}]}`,
@@ -1223,7 +1292,7 @@ main { flex: 1; min-height: 0; display: flex; }
     const ctl = new AbortController(); aiCtl = ctl;
     const timer = setTimeout(() => ctl.abort(), 45000);
     const chosen = aiModel();
-    const models = [chosen].concat(AI_FALLBACKS.filter((m) => m !== chosen));
+    const models = [chosen];
     let msg = "aiErr", found = null;
     try {
       for (const model of models) {
@@ -1236,12 +1305,11 @@ main { flex: 1; min-height: 0; display: flex; }
         const code = res.ok && data && data.error ? Number(data.error.code) || 500 : res.status;
         if (res.ok && code === res.status) {
           found = aiParse(data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content);
-          if (found && model !== chosen) LS.set("aiModel", model);     // remember the name that works
           msg = found ? "" : "aiErr";
           break;
         }
         const errText = JSON.stringify((data && data.error) || "").toLowerCase();
-        if ((code === 400 || code === 404) && /model/.test(errText)) { msg = "aiModelErr"; continue; }   // try the next name
+        if ((code === 400 || code === 404) && /model/.test(errText)) { msg = "aiModelErr"; break; }
         msg = code === 401 || code === 403 ? "aiAuth" : code === 402 ? "aiCredit" : code === 429 ? "aiRate" : "aiErr";
         break;
       }
@@ -1297,11 +1365,15 @@ main { flex: 1; min-height: 0; display: flex; }
     showToast(t("aiAdded"));
   }
   function aiSaveKey() {
-    const k = $("aiKeyInput").value.trim(), model = $("aiModelInput").value.trim();
+    const k = $("aiKeyInput").value.trim(), model = chosenModel();
     if (k && (k.length < 10 || /\s/.test(k))) { showToast(t("aiKeyBad")); return; }
     if (!k && !aiKey()) { showToast(t("aiKeyBad")); return; }
+    const okName = /^~?[\w.\-:]+\/[\w.\-:]+$/.test(model);
+    if (!okName || (aiLive && !aiLive.some((m) => m.id === model) && !AI_PICKS.some((m) => m.id === model))) {
+      $("aiModelNote").textContent = t("aiModelUnknown"); $("aiModelNote").classList.add("bad"); return;
+    }
     if (k) LS.set("aiKey", k);
-    LS.set("aiModel", /^[\w.\-:/]+$/.test(model) ? model : "");
+    LS.set("aiModel", model);
     showToast(t("aiKeySaved"));
     const after = aiAfterKey; aiAfterKey = null;
     if (after) after(); else closeAi();
@@ -1324,6 +1396,11 @@ main { flex: 1; min-height: 0; display: flex; }
   $("aiKeySave").addEventListener("click", aiSaveKey);
   $("aiKeyCancel").addEventListener("click", () => { if (aiAfterKey && aiKey()) { const a = aiAfterKey; aiAfterKey = null; a(); } else closeAi(); });
   $("aiKeyBtn").addEventListener("click", () => showKeyStage(null));
+  $("aiModelSel").addEventListener("change", () => {
+    const other = $("aiModelSel").value === "__other";
+    $("aiModelInput").hidden = !other; if (other) $("aiModelInput").focus();
+    $("aiModelNote").classList.remove("bad"); $("aiModelNote").textContent = t("aiModelNote");
+  });
   $("aiKeyDel").addEventListener("click", () => { LS.set("aiKey", ""); showToast(t("aiKeyGone")); renderAiSafe(); });
   function addTask(focus = true) {
     const task = { id: uid(), text: "", time: "", done: false };
